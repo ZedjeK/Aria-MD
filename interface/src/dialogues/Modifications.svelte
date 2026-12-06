@@ -3,10 +3,7 @@
   commence un nouveau ou qu'on ferme la fenêtre alors que le texte a des modifications non enregistrées.
 -->
 <script lang="ts">
-  import ASavoir from '../lib/composants/ASavoir.svelte';
-  import Bouton from '../lib/composants/Bouton.svelte';
-  import Dialogue from '../lib/composants/Dialogue.svelte';
-  import Panneau from '../lib/composants/Panneau.svelte';
+  import { ASavoir, Bouton, Dialogue, Panneau } from 'aria-interface';
 
   interface Props {
     nom: string;

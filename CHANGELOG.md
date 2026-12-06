@@ -5,6 +5,22 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Modifié
+
+- Aria MD repose sur le socle partagé des applis Aria 2.4.0 : fenêtre, menu, Journal, Paramètres, installation, mises à jour et fenêtres « Ouvrir » et « Enregistrer sous » viennent de lui.
+- L’installation est obligatoire : « Annuler » ferme l’appli ; « Lancer sans installer » disparaît.
+- La page « Éditeur » va jusqu’à 1760 px : le code et l’aperçu sont côte à côte quand la fenêtre est large.
+- Les copies d’avant enregistrement (dix par document) se restaurent depuis la page Journal. Celles de la 0.1.0, dans sauvegardesdocuments, restent en place mais n’y sont pas listées.
+- Le fond « Markdown qui se rend » est donné au socle ; par défaut 2 à 5 lignes.
+- La mise à jour attend que les modifications soient enregistrées.
+
+### Ajouté
+
+- Assistant de premier lancement, désinstallation, export du diagnostic.
+- Glisser-déposer d’un fichier, ouverture depuis l’Explorateur, association des .md dans les Paramètres (décochée d’office).
+
+## 0.1.0 - 2026-11-26
+
 ### Ajouté
 
 - Première version d'Aria MD.

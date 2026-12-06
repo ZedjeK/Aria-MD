@@ -53,23 +53,27 @@ version = "0.1.0"
 dependencies = [
  "aria-coeur",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
- "tauri-plugin-single-instance",
- "ureq",
- "windows",
+ "tempfile",
+ "thiserror 2.0.21",
+ "time",
 ]
 
 [[package]]
 name = "aria-coeur"
-version = "0.1.0"
+version = "2.4.0"
+source = "git+https://github.com/ZedjeK/Aria-Modele?tag=v2.4.0#074af77cb658bb1ea4f5c573b9b60da1cefa6216"
 dependencies = [
- "chrono",
  "serde",
  "serde_json",
  "sha2 0.11.1",
- "tempfile",
+ "tauri",
+ "tauri-plugin-single-instance",
  "thiserror 2.0.21",
+ "time",
+ "ureq",
  "windows",
  "winreg",
  "zip",
@@ -566,9 +570,9 @@ dependencies = [
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
 dependencies = [
  "time",
  "version_check",
@@ -2363,6 +2367,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "num_threads"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cabcc654086861f9e1bc5115258de62ef92c79b20f4615a1b0cc57c4e82027d4"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "objc2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4071,7 +4084,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
+ "libc",
  "num-conv",
+ "num_threads",
  "powerfmt",
  "serde_core",
  "time-core",

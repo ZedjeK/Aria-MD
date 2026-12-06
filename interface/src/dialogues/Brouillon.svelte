@@ -6,10 +6,7 @@
 <script lang="ts">
   import { origineBrouillon, nombreDeLignes } from '../lib/documents';
   import type { BrouillonRetrouve } from '../lib/api';
-  import ASavoir from '../lib/composants/ASavoir.svelte';
-  import Bouton from '../lib/composants/Bouton.svelte';
-  import Dialogue from '../lib/composants/Dialogue.svelte';
-  import Panneau from '../lib/composants/Panneau.svelte';
+  import { ASavoir, Bouton, Dialogue, Panneau } from 'aria-interface';
 
   interface Props {
     brouillon: BrouillonRetrouve;
