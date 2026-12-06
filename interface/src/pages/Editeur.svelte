@@ -5,6 +5,8 @@
   copie avant remplacement) : ici, seulement le texte. Un seul bouton orange : « Enregistrer », sur le panneau accentué.
 -->
 <script lang="ts">
+  import { ASavoir, Bouton, Panneau, SousOnglets, ZoneDepot, type Outils } from 'aria-interface';
+  import { onMount } from 'svelte';
   import { fractionDefilement, positionDeFraction } from '../lib/defilement';
   import { libelleFins, nomAffiche, nombreDeLignes } from '../lib/documents';
   import { appliquer as appliquerAction, blocDeCodeEn, raccourciVersAction, type Action } from '../lib/formatage';
@@ -13,21 +15,43 @@
   import type { Session } from '../lib/session.svelte.js';
   import { appliquerDansZone, defilerVersPosition } from '../lib/zoneTexte';
   import Apercu from '../lib/composants/Apercu.svelte';
-  import ASavoir from '../lib/composants/ASavoir.svelte';
-  import Bouton from '../lib/composants/Bouton.svelte';
-  import Panneau from '../lib/composants/Panneau.svelte';
   import PanneauOutils from '../lib/composants/PanneauOutils.svelte';
   import PanneauPlan from '../lib/composants/PanneauPlan.svelte';
-  import SousOnglets from '../lib/composants/SousOnglets.svelte';
 
   interface Props {
     session: Session;
+    outils: Outils;
+    /** Prête la ligne d'état de la fenêtre à la session. */
+    brancher: (signaler: Outils['signaler']) => void;
     /** Ouvrir et nouveau passent par l'appli : elle demande d'abord quoi faire des modifications en cours. */
     ouvrir: () => void;
     nouveau: () => void;
+    /** Un fichier déposé sur la page. */
+    deposer: (chemin: string) => void;
+    /** Un dialogue de l'appli attend une réponse : les raccourcis clavier se taisent. */
+    bloque: boolean;
   }
 
-  let { session, ouvrir, nouveau }: Props = $props();
+  let { session, outils, brancher, ouvrir, nouveau, deposer, bloque }: Props = $props();
+
+  onMount(() => brancher(outils.signaler));
+
+  /** Ctrl+S enregistre, Maj+Ctrl+S enregistre sous, Ctrl+O ouvre, Ctrl+N commence un document. */
+  function raccourci(e: KeyboardEvent) {
+    // Sous un dialogue, de l'appli ou du socle (mise à jour, assistant), rien ne doit se passer derrière.
+    if (!e.ctrlKey || e.altKey || bloque || document.querySelector('[role="dialog"]')) return;
+    const touche = e.key.toLowerCase();
+    if (touche === 's') {
+      e.preventDefault();
+      void (e.shiftKey ? session.enregistrerSous() : session.enregistrer());
+    } else if (touche === 'o') {
+      e.preventDefault();
+      ouvrir();
+    } else if (touche === 'n') {
+      e.preventDefault();
+      nouveau();
+    }
+  }
 
   const vues = [
     { id: 'code', titre: 'Code' },
@@ -152,6 +176,8 @@
   }
 </script>
 
+<svelte:window onkeydown={raccourci} />
+
 <h1>Éditeur</h1>
 <p class="sous-titre">
   Ouvre un fichier Markdown, modifie-le, enregistre-le. L'ancien contenu est gardé avant chaque remplacement.
@@ -161,6 +187,7 @@
   <ASavoir>Ce fichier mélange des fins de ligne (LF et CRLF) : elles seront unifiées à l'enregistrement.</ASavoir>
 {/if}
 
+<ZoneDepot texte="Dépose ton fichier Markdown pour l’ouvrir" deposer={(chemins) => chemins[0] && deposer(chemins[0])}>
 <div class="espace" class:sans-barre={!barreOuverte}>
   <Panneau {titre} accentue>
     <div class="entete-vues">
@@ -228,6 +255,7 @@
     </aside>
   {/if}
 </div>
+</ZoneDepot>
 
 <style>
   .espace {

@@ -1,5 +1,6 @@
 // L'éditeur : ce qui se calcule sans toucher à Rust (nom affiché, document modifié ou non, taille du texte).
-import type { FinsDeLigne, Ton } from './api';
+import type { Ton } from 'aria-interface';
+import type { FinsDeLigne } from './api';
 
 /** Le nom d'un document qui n'a pas encore de fichier. */
 export const SANS_TITRE = 'Sans titre';

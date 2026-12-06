@@ -1,174 +1,59 @@
-//! Aria MD : l'exe Windows. Il prépare le dossier de données, ouvre la fenêtre Tauri et expose à l'interface
-//! les seules commandes listées dans build.rs.
+//! Aria MD : l'exe Windows. Le socle (crate aria-coeur) prépare le dossier de données, propose l'installation, ouvre la
+//! fenêtre Tauri et tient le contrat des applis Aria ; l'appli lui donne son identité et son métier, l'éditeur.
 
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod brouillon;
 mod commandes;
-mod demarrage_auto;
-mod dialogue;
 mod documents;
-mod erreur_fatale;
-mod icone;
-mod installation;
-mod mise_a_jour;
+mod erreur;
 
-use std::path::PathBuf;
+use aria_coeur::fenetre::{self, Appli};
+use aria_coeur::fichiers::TypeFichier;
+use aria_coeur::identite::Identite;
 
-use aria_coeur::{Dossier, Reglages, demarrage, identite, journal};
-use tauri::window::Color;
-use tauri::{AppHandle, Manager, RunEvent, Theme, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+/// La promesse de l'appli, en une phrase.
+#[rustfmt::skip]
+const PROMESSE: &str = "Éditeur et lecteur Markdown simple : code et aperçu, plan cliquable, raccourcis de mise en forme, 100 % local";
 
-/// L'étiquette de la fenêtre principale, citée par capabilities\principale.json.
-pub const FENETRE: &str = "principale";
+/// Ce que l'appli dit d'elle-même.
+const IDENTITE: Identite = Identite {
+    nom: "MD",
+    promesse: PROMESSE,
+    // La version de `[workspace.package]` dans Cargo.toml : celle de l'appli, pas celle du socle.
+    version: env!("CARGO_PKG_VERSION"),
+    en_fond: false,
+};
 
-/// Ce que les commandes partagent.
-pub struct Etat {
-    pub dossier: Dossier,
-    /// Contrat : WebView2 range ses données dans le dossier de l'appli, jamais dans %LOCALAPPDATA%.
-    pub cache_webview: PathBuf,
-}
+/// Les types que les Paramètres proposent d'associer à l'appli, case décochée d'office.
+const TYPES: &[TypeFichier] = &[TypeFichier {
+    extension: "md",
+    description: "Document Markdown",
+}];
 
 fn main() {
-    if let Err(message) = lancer() {
-        erreur_fatale::afficher(&message);
-        std::process::exit(1);
-    }
-}
-
-fn lancer() -> Result<(), String> {
-    let dossier = Dossier::du_profil().map_err(|e| e.to_string())?;
-    dossier.preparer().map_err(|e| e.to_string())?;
-    journal::consigner(
-        &dossier,
-        "lancement",
-        &format!("{} {}", identite::NOM, identite::VERSION),
+    fenetre::lancer(
+        IDENTITE,
+        Appli::new(
+            tauri::generate_context!(),
+            tauri::generate_handler![
+                commandes::ouvrir_document,
+                commandes::enregistrer_document,
+                commandes::enregistrer_document_sous,
+                commandes::nouveau_document,
+                commandes::signaler_modification,
+                commandes::enregistrer_brouillon,
+                commandes::lire_brouillon,
+                commandes::effacer_brouillon,
+            ],
+        )
+        .types_de_fichiers(TYPES)
+        .preparer(|constructeur| {
+            constructeur
+                .manage(commandes::Courant::default())
+                .on_window_event(commandes::a_la_fermeture)
+        })
+        .empecher_mise_a_jour(commandes::empecher_la_mise_a_jour),
     );
-    // Restes d'un remplacement précédent, maintenant que l'ancienne version est arrêtée.
-    aria_coeur::installation::nettoyer(&dossier.programme());
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
-    // Lancé à l'ouverture de session : l'icône seule, la fenêtre reste rangée jusqu'à ce qu'on l'ouvre.
-    let silencieux = identite::EN_FOND && demarrage::est_silencieux(&arguments);
-    // Exe lancé hors de programme\ (zip décompressé) : proposition de s'installer, avant la fenêtre de l'appli.
-    let proposer = !silencieux
-        && std::env::current_exe().is_ok_and(|exe| {
-            aria_coeur::installation::doit_proposer(&exe, &dossier, &Reglages::charger(&dossier), &arguments)
-        });
-    let cache_webview = dossier.cache_webview();
-
-    tauri::Builder::default()
-        // Toujours le premier greffon : relancer l'exe ramène la fenêtre existante au lieu d'en ouvrir une autre.
-        // Un second lancement silencieux (ouverture de session) ne fait pas surgir la fenêtre.
-        .plugin(tauri_plugin_single_instance::init(|app, arguments, _dossier| {
-            if !demarrage::est_silencieux(arguments.iter().skip(1)) {
-                ramener(app);
-            }
-        }))
-        .manage(Etat {
-            dossier,
-            cache_webview,
-        })
-        .manage(icone::Presence::default())
-        .manage(documents::Courant::default())
-        .manage(mise_a_jour::Disponible::default())
-        .invoke_handler(tauri::generate_handler![
-            commandes::identite,
-            commandes::lire_reglages,
-            commandes::enregistrer_reglages,
-            documents::ouvrir_document,
-            documents::enregistrer_document,
-            documents::enregistrer_document_sous,
-            documents::nouveau_document,
-            documents::signaler_modification,
-            documents::enregistrer_brouillon,
-            documents::lire_brouillon,
-            documents::effacer_brouillon,
-            commandes::lire_journal,
-            commandes::quitter,
-            demarrage_auto::lire_demarrage_auto,
-            demarrage_auto::regler_demarrage_auto,
-            icone::etat_menu,
-            icone::action_menu,
-            icone::taille_menu,
-            installation::infos_installation,
-            installation::installer,
-            installation::lancer_sans_installer,
-            mise_a_jour::mise_a_jour_disponible,
-            mise_a_jour::voir_notes,
-            mise_a_jour::installer_mise_a_jour,
-        ])
-        .setup(move |app| {
-            if proposer {
-                installation::ouvrir_fenetre(app.handle())?;
-            } else {
-                ouvrir_principale(app.handle(), !silencieux)?;
-            }
-            Ok(())
-        })
-        .build(tauri::generate_context!())
-        .map_err(|e| format!("l'interface n'a pas pu démarrer : {e}"))?
-        .run(|app, evenement| {
-            if let RunEvent::Exit = evenement {
-                journal::consigner(&app.state::<Etat>().dossier, "arrêt", "appli fermée");
-            }
-        });
-    Ok(())
-}
-
-/// Ouvre la fenêtre de l'appli et, pour une appli qui sert en arrière-plan, son icône de notification.
-pub fn ouvrir_principale(app: &AppHandle, visible: bool) -> tauri::Result<()> {
-    let cache_webview = app.state::<Etat>().cache_webview.clone();
-    let fenetre = WebviewWindowBuilder::new(app, FENETRE, WebviewUrl::default())
-        .title(identite::NOM)
-        .inner_size(1100.0, 740.0)
-        .min_inner_size(900.0, 600.0)
-        .center()
-        // Sans cadre de Windows : la barre de titre est celle de l'interface (BarreTitre.svelte).
-        .decorations(false)
-        .visible(visible)
-        .theme(Some(Theme::Dark))
-        // La couleur du fond de l'appli : pas d'éclair blanc avant le premier affichage.
-        .background_color(Color(3, 8, 18, 255))
-        .data_directory(cache_webview.clone())
-        .build()?;
-    if identite::EN_FOND {
-        icone::creer(app, cache_webview)?;
-        // Fermer la fenêtre ne suffit pas à arrêter l'appli : elle reste dans son icône.
-        let rangee = fenetre.clone();
-        fenetre.on_window_event(move |evenement| {
-            if let WindowEvent::CloseRequested { api, .. } = evenement {
-                api.prevent_close();
-                let _ = rangee.hide();
-            }
-        });
-    } else {
-        // Une appli sans icône s'arrête avec sa fenêtre : si le document a des modifications, l'interface demande
-        // d'abord ce qu'on en fait, puis quitte elle-même.
-        let app_fermeture = app.clone();
-        fenetre.on_window_event(move |evenement| {
-            if let WindowEvent::CloseRequested { api, .. } = evenement
-                && documents::retenir_fermeture(&app_fermeture)
-            {
-                api.prevent_close();
-            }
-        });
-    }
-    // Une requête vers GitHub, seulement si le réglage le permet ; aucune installation sans accord.
-    let dossier = app.state::<Etat>().dossier.clone();
-    mise_a_jour::chercher_au_lancement(app, &dossier);
-    Ok(())
-}
-
-/// Ramène au premier plan la fenêtre ouverte (celle de l'appli, ou la proposition d'installation), même réduite
-/// ou cachée.
-fn ramener(app: &AppHandle) {
-    let fenetre = app
-        .get_webview_window(FENETRE)
-        .or_else(|| app.get_webview_window(installation::FENETRE_INSTALLATION));
-    if let Some(fenetre) = fenetre {
-        // Chaque étape est indépendante : si l'une échoue, les autres ramènent quand même la fenêtre.
-        let _ = fenetre.unminimize();
-        let _ = fenetre.show();
-        let _ = fenetre.set_focus();
-    }
 }

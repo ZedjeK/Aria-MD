@@ -10,111 +10,132 @@
 
 ## Ce qu'il fait
 
-Ce que l'appli permet, en clair, sans jargon.
+- Ouvre, modifie et enregistre des fichiers Markdown : par la fenêtre « Ouvrir », par glisser-déposer, ou depuis
+  l'Explorateur si tu associes les `.md` à Aria MD (dans les Paramètres, case décochée d'office).
+- Montre le code, l'aperçu, ou les deux : côte à côte quand la fenêtre est large, l'un sous l'autre sinon.
+- Pose la mise en forme d'un clic ou au clavier : titres, gras, italique, listes, citation, tableau, lien, blocs de code
+  dans le langage choisi.
+- Colore le code de l'aperçu, avec un bouton « Copier ».
+- Dresse le plan du document : chaque titre est cliquable, avec une recherche, un repli et des numéros.
+- Garde un brouillon du texte non enregistré, à récupérer si l'appli s'est arrêtée avant l'enregistrement.
 
 ## Avant de commencer
 
-Windows 10 ou 11, 64 bits, avec WebView2 (déjà présent sur Windows 11 et sur un
-Windows 10 à jour). Droits, ports et matériel nécessaires.
+Windows 11, ou Windows 10 22H2, en 64 bits. L'appli ne demande rien d'autre à installer : WebView2, le moteur
+d'affichage de Windows, y est déjà présent (s'il manque, voir « Si ça ne marche pas »). Aucun droit administrateur,
+aucun port ouvert.
 
 ## Installation
 
 1. Télécharge `Aria-MD-<version>.zip` depuis la page des versions.
 2. Décompresse d'abord le zip en entier : clic droit, « Extraire tout ».
-   Ne lance pas l'exe depuis l'aperçu du zip dans l'Explorateur : Windows n'en
-   extrait que l'exe, sans les fichiers livrés à côté de lui.
-3. Lance `Aria-MD.exe`.
-4. L'appli propose « Installer » ou « Lancer sans installer ».
-   - **Installer** range l'exe et ses fichiers dans
-     `%USERPROFILE%\.Aria-MD\programme`, garde la version précédente, puis
-     relance l'appli depuis là. La case « Créer un raccourci sur le Bureau »,
-     décochée d'office, ajoute un raccourci sur ton Bureau seulement.
-   - **Lancer sans installer** utilise l'exe là où il est.
+   Lancé depuis l'aperçu du zip dans l'Explorateur, l'exe ne s'installe pas : il te demande de décompresser d'abord.
+3. Lance `Aria-MD.exe` depuis le dossier obtenu. L'appli s'installe avant de s'ouvrir :
+   - **Installer** range l'exe et ses fichiers dans `%USERPROFILE%\.Aria-MD\programme`, garde la version précédente,
+     puis relance l'appli depuis là. La case « Créer un raccourci sur le Bureau », décochée d'office, ajoute un
+     raccourci sur ton Bureau seulement ; un raccourci du même nom qui pointe vers un autre programme reste tel quel.
+   - **Annuler** ferme l'appli sans rien installer.
 
-   La case « Ne plus me proposer » coupe la question ; tu peux la réactiver dans
-   les paramètres. `Aria-MD.exe --portable` lance l'appli sans rien
-   proposer.
+   Le dossier décompressé ne sert plus ensuite : tu peux le supprimer.
 
-L'exe n'est pas signé : Windows peut afficher « Windows a protégé votre
-ordinateur ». Clique sur « Informations complémentaires », puis sur « Exécuter
-quand même ».
+L'exe n'est pas signé : si Windows ou ton antivirus le bloque, voir « Si ça ne marche pas ».
+
+## Si ça ne marche pas
+
+- **« WebView2 n'est pas installé »** : il ne manque que rarement, sur certains Windows 10. L'appli propose d'ouvrir la
+  page de Microsoft : installe « Microsoft Edge WebView2 Runtime », puis relance l'appli. La page :
+  https://developer.microsoft.com/microsoft-edge/webview2/consumer/
+- **« Windows a protégé votre ordinateur »** (SmartScreen) : clique sur « Informations complémentaires », puis sur
+  « Exécuter quand même ».
+- **L'antivirus met l'exe en quarantaine** : un exe récent et non signé est parfois pris pour suspect. Vérifie d'abord
+  qu'il vient de la page des versions de ce dépôt : l'empreinte du zip (`Get-FileHash`) doit être celle du fichier
+  `.sha256` publié avec la version, et `gh attestation verify` confirme sa provenance (voir les notes de version).
+  Restaure-le ensuite depuis la quarantaine.
+- **« Aria MD doit d'abord être décompressé »** : l'exe a été lancé depuis l'aperçu du zip. Décompresse le zip en
+  entier, puis lance l'exe du dossier obtenu.
+
+Pour signaler un problème : dans l'appli, page « Journal », bouton « Exporter le diagnostic ». Le texte copié (version,
+Windows, réglages, dernières lignes du journal) ne contient aucun secret, et le chemin de ton profil Windows y devient
+`%USERPROFILE%`. Relis-le avant de le coller dans le formulaire de bug : des noms de fichiers peuvent y figurer.
+L'appli n'envoie rien elle-même.
 
 ## Premiers pas
 
-Le premier lancement, étape par étape.
+Au premier lancement, un assistant présente l'appli et règle l'essentiel ; il se rouvre depuis les Paramètres. Ouvre
+ensuite un fichier, ou commence à écrire : l'aperçu suit, et l'onglet « Plan » de la barre latérale liste tes titres.
 
 ## Au quotidien
 
-Section optionnelle : supprime-la si elle reste vide.
+| Geste | Clavier |
+| --- | --- |
+| Enregistrer, enregistrer sous | Ctrl+S, Ctrl+Maj+S |
+| Ouvrir, nouveau document | Ctrl+O, Ctrl+N |
+| Gras, italique, souligné, code, lien | Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+E, Ctrl+K |
+| Titre 1 à 6, retirer le titre | Ctrl+1 à Ctrl+6, Ctrl+0 |
+
+Les autres raccourcis sont dans l'infobulle de chaque bouton.
 
 ## Où sont tes données
 
 Tout est dans `%USERPROFILE%\.Aria-MD` :
 
 - `reglages.json` : tes réglages ;
-- `journal.json` : les 500 dernières opérations ;
-- `sauvegardes\` : une copie datée avant chaque modification, et la version précédente de l'appli ;
-- `secrets\` : ce que l'appli garde de secret, chiffré pour ton compte Windows (supprime la ligne si elle n'en garde pas) ;
-- `cache\` : données de l'interface et fichiers de travail, recréés au besoin.
+- `journal.json` : les 500 dernières opérations, avec le nom des documents ouverts ou enregistrés ;
+- `sauvegardes\` : avant chaque enregistrement qui remplace un fichier, une copie de l'ancien contenu (les dix
+  dernières par document), à restaurer depuis la page « Journal » ; son registre `index.json` note le chemin complet
+  d'où vient chaque copie. Aussi le brouillon du texte non enregistré (`brouillon\`) et la version précédente de
+  l'appli ;
+- `cache\` : données de l'interface, recréées au besoin ;
 - `programme\` : l'appli installée.
 
-Supprimer ce dossier efface tes réglages et tes données : l'appli repart à neuf.
-Si tu as installé l'appli, il contient aussi `programme\` : le supprimer la
-désinstalle. Quitte-la avant ; le raccourci du Bureau, s'il existe, se supprime
-à la main.
+Supprimer ce dossier efface tes réglages, tes copies et ton brouillon. Tes fichiers `.md`, eux, restent où tu les as
+mis. Pour retirer l'appli, passe d'abord par « Désinstaller ».
+
+## Désinstaller
+
+Dans les Paramètres, le panneau « Installation » a un bouton « Désinstaller ». Il retire le raccourci du Bureau s'il
+pointe vers l'appli, l'association des `.md` si tu l'avais cochée, et les fichiers de `programme\` une fois l'appli
+fermée. Tes données restent dans `%USERPROFILE%\.Aria-MD`, sauf si tu coches « Supprimer aussi mes données ».
 
 ## Mises à jour
 
-Au lancement, l'appli regarde s'il existe une nouvelle version : une seule
-requête, vers la page des versions de ce dépôt sur GitHub, sans rien qui
-t'identifie. Une case des paramètres coupe cette recherche.
-
-Quand une version plus récente existe, un bandeau « Mise à jour disponible »
-s'affiche en haut de la fenêtre ; « Voir » ouvre le détail et les notes de
-version. Rien ne se télécharge ni ne s'installe sans ton clic sur « Installer la
-mise à jour ». L'appli télécharge alors le zip de la version, vérifie sa taille
-et son empreinte, garde ta version actuelle dans `sauvegardes\versions\`, met
-la nouvelle à sa place et se relance.
-
-Pour revenir à la version précédente : quitte l'appli, puis copie les fichiers
-de `sauvegardes\versions\<version>\` à la place de ceux de l'appli.
+Au lancement, l'appli regarde s'il existe une nouvelle version : une seule requête, vers la page des versions de ce
+dépôt sur GitHub, sans rien qui t'identifie. Une case des Paramètres coupe cette recherche. Quand une version plus
+récente existe, un bandeau le dit ; rien ne se télécharge ni ne s'installe sans ton clic. L'appli vérifie la taille et
+l'empreinte du zip, garde ta version actuelle dans `sauvegardes\versions\`, met la nouvelle à sa place et se relance.
+Elle attend que tu aies enregistré tes modifications.
 
 ## Sécurité
 
 - **Droits** : l'appli se lance sans droits administrateur.
-- **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si
-  la case est cochée), puis `github.com` et son serveur de fichiers pour la
-  télécharger, sur ton clic. Ajoute ici celles propres à l'appli, destination
-  par destination.
-- **Secrets** : chiffrés avec la protection des données de Windows (DPAPI) pour
-  ton compte, un fichier par secret dans `secrets\`. Une autre appli lancée sous
-  ton compte Windows peut les déchiffrer : cette protection vise la copie du
-  dossier sur un autre compte ou un autre PC. Dis ici ce que l'appli garde.
+- **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si la case est cochée), puis `github.com`
+  et son serveur de fichiers pour la télécharger, sur ton clic. Rien d'autre : l'aperçu ne charge ni image ni adresse
+  d'un document, et n'affiche pas de HTML.
+- **Fichiers** : l'appli ne lit et n'écrit que les fichiers que tu désignes (fenêtre, dépôt, Explorateur).
 
 Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
 
 ## Limites à connaître
 
-Ce que l'appli ne fait pas.
-
-Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas
-d'où il vient. La provenance repose sur le compte GitHub de l'auteur, sur les
-releases immuables (une version publiée ne change plus) et sur l'attestation de
-provenance que GitHub enregistre pour chaque zip (`gh attestation verify`, voir
-les notes de version). Si le compte de l'auteur était compromis, une version
-piégée pourrait quand même être proposée.
-
-Projet personnel, sans audit de sécurité indépendant.
+- Fichiers en UTF-8 de moins de 10 Mo seulement : un autre encodage est refusé plutôt que converti en silence.
+- Un fichier qui mélange les fins de ligne LF et CRLF est signalé, puis unifié à l'enregistrement.
+- La coloration d'un bloc sans langage est une supposition, marquée « détecté » ; un code dans une phrase n'est presque
+  jamais coloré.
+- Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas d'où il vient. La provenance repose
+  sur le compte GitHub de l'auteur, sur les releases immuables et sur l'attestation jointe à chaque zip
+  (`gh attestation verify`).
+- Projet personnel, sans audit de sécurité indépendant. En x64 seulement ; sur un PC ARM, l'émulation de Windows peut
+  le faire tourner, sans garantie.
 
 ## Provenance des composants
 
-Section à garder seulement si l'appli embarque un composant tiers. Le détail
-est dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
+Aria MD embarque Tauri, Svelte, highlight.js et les polices Space Grotesk et IBM Plex Mono. Le détail, avec les
+licences, est dans [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
 
 ## Compiler soi-même
 
-Il faut Rust, installé par [rustup](https://rustup.rs), et Node.js 24. Puis, dans
-le dossier du dépôt :
+Il faut Rust, installé par [rustup](https://rustup.rs) avec les outils de compilation MSVC, et Node.js 24 (version
+exacte dans `.node-version`). Puis, dans le dossier du dépôt :
 
 ```powershell
 rustup toolchain install
@@ -122,26 +143,23 @@ rustup toolchain install
 .\build.ps1
 ```
 
-`rustup toolchain install` prend la version de Rust écrite dans
-`rust-toolchain.toml`.
-
-`tester.ps1` lance les contrôles et les tests de l'interface et du Rust ;
-`build.ps1` construit l'exe dans `.work\sortie\`. Comment vérifier que l'exe
-obtenu est le bon.
+`tester.ps1` lance les contrôles et les tests de l'interface et du Rust ; `build.ps1` construit l'exe dans
+`.work\sortie\`.
 
 ## Structure
 
 ```text
-coeur/        le contrat en Rust (données, réglages, journal, secrets, mises à jour), testable partout
-appli/        l'exe Tauri : fenêtres, icône de notification, appels à Windows
-  capabilities/   ce que chaque fenêtre a le droit d'appeler
-interface/    l'interface en Svelte et TypeScript (pages, dialogues, composants)
+appli/        l'exe Tauri : les commandes de l'éditeur, les documents et le brouillon
+interface/    la page « Éditeur » en Svelte et TypeScript : code, aperçu, plan, coloration
 tools/        contrôles, version, zip de release
-docs/         logo, fiche du projet, notes de version
+docs/         contrat des applis, fiche du projet, notes de version
 build.ps1     construction de l'exe
 ```
 
+Le reste (fenêtre, journal, paramètres, installation, mises à jour) vient du socle partagé des applis Aria, dans le
+dépôt [Aria-Modele](https://github.com/ZedjeK/Aria-Modele).
+
 ## Licence
 
-MIT : voir [LICENSE](LICENSE). Les composants embarqués gardent leur propre
-licence : voir [LICENCES-TIERS.txt](LICENCES-TIERS.txt).
+MIT : voir [LICENSE](LICENSE). Les composants embarqués gardent leur propre licence : voir
+[LICENCES-TIERS.txt](LICENCES-TIERS.txt).

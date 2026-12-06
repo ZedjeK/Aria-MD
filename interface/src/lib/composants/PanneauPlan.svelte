@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { aDesSousTitres, cleDeTitre, clesRepliables, indicesVisibles, numeros as numerosDe, type Titre } from '../plan';
-  import Bouton from './Bouton.svelte';
+  import { Bouton } from 'aria-interface';
 
   interface Props {
     titres: Titre[];

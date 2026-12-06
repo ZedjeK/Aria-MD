@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DERNIERE_RANGEE,
   NOMBRE_DE_MODELES,
-  PREMIERE_RANGEE,
-  RANGEES,
   caracteresEcrits,
-  dureeDeVie,
   etape,
   opacite,
   partRendu,
   partSource,
-  rangeeLibre,
   tirerModele,
 } from './fondMarkdown';
 
@@ -106,35 +101,4 @@ describe('vie d’une ligne', () => {
     expect(opacite(etape(0.9))).toBeLessThan(1);
   });
 
-  it('dure de 0,8 à 1,4 fois la durée moyenne', () => {
-    expect(dureeDeVie(1000, () => 0)).toBe(800);
-    expect(dureeDeVie(1000, () => 1)).toBeCloseTo(1400);
-  });
-});
-
-describe('rangées', () => {
-  it('ne pose jamais une ligne sous l\x27en-tête ni sur la ligne d\x27état', () => {
-    expect(rangeeLibre(new Set(), () => 0)).toBe(PREMIERE_RANGEE);
-    expect(rangeeLibre(new Set(), () => 0.999_999)).toBe(DERNIERE_RANGEE);
-    expect(PREMIERE_RANGEE).toBeGreaterThanOrEqual(2);
-    expect(DERNIERE_RANGEE).toBeLessThan(RANGEES - 1);
-    for (let i = 0; i < 200; i += 1) {
-      const rangee = rangeeLibre(new Set(), () => i / 200);
-      expect(rangee).toBeGreaterThanOrEqual(PREMIERE_RANGEE);
-      expect(rangee).toBeLessThanOrEqual(DERNIERE_RANGEE);
-    }
-  });
-
-  it('choisit une rangée libre', () => {
-    const prises = new Set(Array.from({ length: DERNIERE_RANGEE - PREMIERE_RANGEE }, (_, i) => PREMIERE_RANGEE + i));
-    expect(rangeeLibre(prises, () => 0)).toBe(DERNIERE_RANGEE);
-    expect(rangeeLibre(prises, () => 0.999_999)).toBe(DERNIERE_RANGEE);
-  });
-
-  it('prend n\x27importe quelle rangée permise quand toutes sont prises', () => {
-    const toutes = new Set(Array.from({ length: RANGEES }, (_, i) => i));
-    const rangee = rangeeLibre(toutes, () => 0.5);
-    expect(rangee).toBeGreaterThanOrEqual(PREMIERE_RANGEE);
-    expect(rangee).toBeLessThanOrEqual(DERNIERE_RANGEE);
-  });
 });

@@ -6,7 +6,6 @@ import {
   enregistrerBrouillon,
   enregistrerDocument,
   enregistrerDocumentSous,
-  messageErreur,
   nouveauDocument,
   ouvrirDocument,
   signalerModification,
@@ -15,10 +14,16 @@ import {
   type Enregistre,
   type FinsDeLigne,
 } from './api';
-import { estModifie, origineBrouillon } from './documents';
-import { octetsLisibles } from './jauge';
+import { choisirEnregistrement, choisirFichiers, messageErreur, octetsLisibles } from 'aria-interface';
+import { estModifie, nomAffiche, origineBrouillon } from './documents';
 
 type Signaler = (texte: string, erreur?: boolean) => void;
+
+/** Les sortes de fichiers des fenêtres de Windows ; la première extension est celle ajoutée à l'enregistrement. */
+const FILTRES = [
+  { nom: 'Markdown', extensions: ['md', 'markdown'] },
+  { nom: 'Texte', extensions: ['txt'] },
+];
 
 /** Le brouillon s'écrit au plus une fois par ce délai (en millisecondes) tant que le texte est modifié. */
 const DELAI_BROUILLON = 2000;
@@ -153,13 +158,23 @@ export class Session {
     this.suivreBrouillon();
   }
 
-  /** La boîte « Ouvrir » ; true si un document a été ouvert. Les modifications en cours sont déjà réglées. */
+  /** La fenêtre « Ouvrir » ; true si un document a été ouvert. Les modifications en cours sont déjà réglées. */
   async ouvrir(): Promise<boolean> {
+    return this.ouvrirDe(async () => (await choisirFichiers({ titre: 'Ouvrir un document', filtres: FILTRES }))[0] ?? null);
+  }
+
+  /** Un fichier déposé sur la fenêtre ou ouvert depuis l'Explorateur : déjà désigné par l'utilisateur. */
+  async ouvrirFichier(chemin: string): Promise<boolean> {
+    return this.ouvrirDe(() => Promise.resolve(chemin));
+  }
+
+  private async ouvrirDe(choisir: () => Promise<string | null>): Promise<boolean> {
     if (this.occupe) return false;
     this.occupe = true;
     try {
-      const ouvert = await ouvrirDocument();
-      if (ouvert === null) return false;
+      const chemin = await choisir();
+      if (chemin === null) return false;
+      const ouvert = await ouvrirDocument(chemin);
       this.charger(ouvert);
       const avertissement = ouvert.melange ? ' Ses fins de ligne sont mélangées.' : '';
       this.signaler(`Ouvert : ${ouvert.nom} (${octetsLisibles(ouvert.octets)}).${avertissement}`);
@@ -218,11 +233,16 @@ export class Session {
   async enregistrerSous(): Promise<boolean> {
     if (this.occupe) return false;
     this.occupe = true;
-    const envoye = this.contenu;
     try {
-      const bilan = await enregistrerDocumentSous(envoye);
-      if (bilan === null) return false;
-      this.apresEnregistrement(envoye, bilan);
+      const chemin = await choisirEnregistrement({
+        titre: 'Enregistrer sous',
+        nomPropose: this.nom ?? `${nomAffiche(null)}.md`,
+        filtres: FILTRES,
+      });
+      if (chemin === null) return false;
+      // Le texte au moment d'écrire : ce qui a été tapé pendant que la fenêtre était ouverte en fait partie.
+      const envoye = this.contenu;
+      this.apresEnregistrement(envoye, await enregistrerDocumentSous(chemin, envoye));
       return true;
     } catch (e) {
       this.signaler(messageErreur(e), true);

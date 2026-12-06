@@ -1,7 +1,7 @@
 // Le fond animé d'Aria MD : « Markdown qui se rend ». Des lignes de Markdown fantômes s'écrivent caractère par caractère,
 // se « rendent » (le `#` devient un titre, les astérisques disparaissent, le surligné passe à l'orange), restent un moment,
-// puis s'effacent. Ce fichier tient ce qui se calcule sans écran : les modèles de lignes, leur cycle de vie, le tirage des
-// rangées. FondAnime.svelte ne fait que les dessiner.
+// puis s'effacent. Ce fichier tient ce qui se calcule sans écran : les modèles de lignes et leur cycle de vie. Le motif
+// (motif.ts) les dessine dans le fond animé du socle.
 
 /** Comment un morceau de texte rendu se dessine. */
 export type Style =
@@ -203,28 +203,4 @@ export function opacite(e: Etape): number {
   if (e.phase === 'ecriture') return Math.min(1, e.progression * 6);
   if (e.phase === 'effacement') return 1 - e.progression;
   return 1;
-}
-
-/** Le nombre de rangées qui découpent la hauteur : les lignes s'y posent sans se marcher dessus. */
-export const RANGEES = 12;
-
-/**
- * Les rangées où les lignes se posent : ni les deux du haut (le titre de la page et ses pastilles d'état) ni la dernière (la
- * ligne d'état), pour que le texte fantôme ne passe pas sous du texte de l'appli.
- */
-export const PREMIERE_RANGEE = 2;
-export const DERNIERE_RANGEE = RANGEES - 2;
-
-/** Une rangée libre au hasard, parmi celles où l'on peut se poser ; si toutes sont prises, n'importe laquelle d'entre elles. */
-export function rangeeLibre(occupees: ReadonlySet<number>, hasard: Hasard = Math.random): number {
-  const toutes: number[] = [];
-  for (let i = PREMIERE_RANGEE; i <= DERNIERE_RANGEE; i += 1) toutes.push(i);
-  const libres = toutes.filter((i) => !occupees.has(i));
-  const choix = libres.length > 0 ? libres : toutes;
-  return choix[Math.min(choix.length - 1, Math.floor(hasard() * choix.length))] ?? PREMIERE_RANGEE;
-}
-
-/** Une durée de vie au hasard autour de la durée moyenne : de 0,8 à 1,4 fois. */
-export function dureeDeVie(moyenne: number, hasard: Hasard = Math.random): number {
-  return moyenne * (0.8 + hasard() * 0.6);
 }
