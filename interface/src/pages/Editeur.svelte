@@ -9,8 +9,16 @@
   import { ASavoir, Bouton, Panneau, SousOnglets, ZoneDepot, type Outils } from 'aria-interface';
   import { onMount } from 'svelte';
   import { fractionDefilement, positionDeFraction } from '../lib/defilement';
-  import { libelleFins, nomAffiche, nombreDeLignes } from '../lib/documents';
-  import { appliquer as appliquerAction, blocDeCodeEn, raccourciVersAction, type Action } from '../lib/formatage';
+  import { libelleFins, nomAffiche, nombreDeLignes, nombreDeMots } from '../lib/documents';
+  import {
+    appliquer as appliquerAction,
+    blocDeCodeEn,
+    continuerListe,
+    indenter,
+    raccourciVersAction,
+    type Action,
+    type Edition,
+  } from '../lib/formatage';
   import { analyser } from '../lib/markdown';
   import { extraireTitres, ligneDuCurseur, titreCourant, type Titre } from '../lib/plan';
   import type { Session } from '../lib/session.svelte.js';
@@ -90,6 +98,7 @@
 
   const titre = $derived(`${nomAffiche(session.nom)}${session.modifie ? ' · modifié' : ''}`);
   const lignes = $derived(nombreDeLignes(session.contenu));
+  const mots = $derived(nombreDeMots(session.contenu));
   const titres = $derived(extraireTitres(session.contenu));
   const courant = $derived(titreCourant(titres, ligneCurseur));
   const blocs = $derived(vue === 'code' ? [] : analyser(contenuApercu));
@@ -154,11 +163,36 @@
     suivreCurseur();
   }
 
+  /** Échap vient d'être pressé : le prochain Tab quitte la zone au lieu d'indenter (sans quoi le clavier y resterait pris). */
+  let tabSort = false;
+
+  function ecrire(edition: Edition) {
+    if (!zone) return;
+    appliquerDansZone(zone, edition);
+    suivreCurseur();
+  }
+
   function touche(e: KeyboardEvent) {
+    if (e.isComposing) return;
     const action = raccourciVersAction(e);
-    if (action === null) return;
-    e.preventDefault();
-    appliquer(action);
+    if (action !== null) {
+      e.preventDefault();
+      appliquer(action);
+      return;
+    }
+    if (e.key === 'Shift') return;
+    const sortir = tabSort;
+    tabSort = e.key === 'Escape';
+    if (!zone || session.occupe || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Tab' && !sortir) {
+      e.preventDefault();
+      ecrire(indenter(zone.value, zone.selectionStart, zone.selectionEnd, e.shiftKey));
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      const suite = continuerListe(zone.value, zone.selectionStart, zone.selectionEnd);
+      if (suite === null) return;
+      e.preventDefault();
+      ecrire(suite);
+    }
   }
 
   function saisie(e: Event & { currentTarget: HTMLTextAreaElement }) {
@@ -195,12 +229,14 @@
               class="code"
               class:cache={vue === 'apercu'}
               aria-label="Contenu du document"
+              aria-describedby="aide-tab"
               spellcheck="false"
               readonly={session.occupe}
               value={session.contenu}
               bind:this={zone}
               oninput={saisie}
               onkeydown={touche}
+              onblur={() => (tabSort = false)}
               onkeyup={suivreCurseur}
               onclick={suivreCurseur}
               onfocus={suivreCurseur}
@@ -212,9 +248,12 @@
           </div>
         </div>
 
+        <p id="aide-tab" class="hors-ecran">Tab indente. Échap puis Tab pour quitter la zone de texte.</p>
+
         <div class="pied">
           <p class="infos code discret">
-            {lignes}
+            {mots}
+            {mots > 1 ? 'mots' : 'mot'} · {lignes}
             {lignes > 1 ? 'lignes' : 'ligne'} · {libelleFins(session.finsDeLigne)}{session.chemin ? ` · ${session.chemin}` : ''}
           </p>
           <div class="actions">

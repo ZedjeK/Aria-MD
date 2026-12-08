@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SANS_TITRE,
-  brouillonUtile,
-  detailDocument,
-  estModifie,
-  libelleFins,
-  nomAffiche,
-  nombreDeLignes,
-  origineBrouillon,
-  tonDocument,
-} from './documents';
+import { SANS_TITRE, brouillonUtile, detailDocument, estModifie, libelleFins, nomAffiche, nombreDeLignes, origineBrouillon, tonDocument, nombreDeMots } from './documents';
 
 describe('documents', () => {
   it('affiche « Sans titre » pour un document sans fichier', () => {
@@ -67,5 +57,12 @@ describe('brouillon', () => {
 
   it('garde la date telle quelle si elle n’a pas la forme attendue', () => {
     expect(origineBrouillon('a.md', 'hier')).toBe('a.md, écrit hier');
+  });
+});
+
+describe('nombre de mots', () => {
+  it('compte les mots et pas la mise en forme', () => {
+    expect(nombreDeMots('')).toBe(0);
+    expect(nombreDeMots('# Titre\n\n- [ ] l’appli **peut-être** 2.5')).toBe(4);
   });
 });

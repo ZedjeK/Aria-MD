@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { appliquer, appliquerEdition, blocDeCodeEn, raccourciVersAction, type Action } from './formatage';
+import {
+  appliquer,
+  appliquerEdition,
+  blocDeCodeEn,
+  continuerListe,
+  indenter,
+  raccourciVersAction,
+  type Action,
+} from './formatage';
 
 /** Applique une action, et rend le texte obtenu avec ce qui est sélectionné ensuite. */
 function faire(action: Action, texte: string, debut: number, fin = debut): { texte: string; selection: string } {
@@ -280,5 +288,72 @@ describe('raccourcis clavier', () => {
     expect(raccourciVersAction(frappe('B', 'KeyB', true, true))).toBeNull();
     expect(raccourciVersAction(frappe('7', 'Digit7'))).toBeNull();
     expect(raccourciVersAction(frappe('s', 'KeyS'))).toBeNull();
+  });
+});
+
+describe('Entrée dans une liste', () => {
+  /** Le curseur est écrit « | » ; rend le texte obtenu avec le curseur, ou rien si Entrée reste normale. */
+  const entree = (avec: string): string | null => {
+    const position = avec.indexOf('|');
+    const texte = avec.slice(0, position) + avec.slice(position + 1);
+    const edition = continuerListe(texte, position, position);
+    if (edition === null) return null;
+    const nouveau = appliquerEdition(texte, edition);
+    return `${nouveau.slice(0, edition.debut)}|${nouveau.slice(edition.debut)}`;
+  };
+
+  it('pose la puce, le numéro suivant ou une case vide', () => {
+    expect(entree('- un|')).toBe('- un\n- |');
+    expect(entree('  * un|')).toBe('  * un\n  * |');
+    expect(entree('9. neuf|')).toBe('9. neuf\n10. |');
+    expect(entree('- [x] fait|')).toBe('- [x] fait\n- [ ] |');
+  });
+
+  it('coupe un élément en deux', () => {
+    expect(entree('- un| deux')).toBe('- un\n- | deux');
+  });
+
+  it('arrête la liste sur un élément vide', () => {
+    expect(entree('- un\n- |')).toBe('- un\n|');
+    expect(entree('1. |')).toBe('|');
+    expect(entree('- [ ] |')).toBe('|');
+  });
+
+  it('laisse Entrée normale hors d’une liste, avant le marqueur, sur une séparation et dans un bloc de code', () => {
+    expect(entree('texte|')).toBeNull();
+    expect(entree('|- un')).toBeNull();
+    expect(entree('* * *|')).toBeNull();
+    expect(entree('**gras**|')).toBeNull();
+    expect(entree('```\n- option|\n```')).toBeNull();
+    expect(continuerListe('- un', 0, 4)).toBeNull();
+  });
+});
+
+describe('Tab et Maj+Tab', () => {
+  const tab = (texte: string, debut: number, fin = debut, retirer = false): string =>
+    appliquerEdition(texte, indenter(texte, debut, fin, retirer));
+
+  it('écrit des espaces jusqu’à la colonne suivante', () => {
+    expect(tab('ab', 2)).toBe('ab  ');
+    expect(tab('', 0)).toBe('    ');
+  });
+
+  it('fait d’un élément de liste un sous-élément, et le ramène', () => {
+    expect(tab('- un', 4)).toBe('  - un');
+    expect(tab('1. un', 5)).toBe('   1. un');
+    expect(tab('  - un', 6, 6, true)).toBe('- un');
+  });
+
+  it('décale toutes les lignes sélectionnées', () => {
+    expect(tab('a\n\nb', 0, 4)).toBe('    a\n\n    b');
+    expect(tab('    a\n\tb', 0, 8, true)).toBe('a\nb');
+  });
+
+  it('indente de quatre dans un bloc de code, même sur un tiret', () => {
+    expect(tab('```\n- a\n```', 4)).toBe('```\n    - a\n```');
+  });
+
+  it('ne change rien quand il n’y a rien à retirer', () => {
+    expect(tab('a', 1, 1, true)).toBe('a');
   });
 });

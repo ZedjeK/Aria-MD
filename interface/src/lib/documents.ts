@@ -38,6 +38,11 @@ export function nombreDeLignes(contenu: string): number {
   return lignes;
 }
 
+/** Le nombre de mots : des lettres ou des chiffres ; « l’appli » ou « peut-être » n'en font qu'un, un `#` ou une puce aucun. */
+export function nombreDeMots(contenu: string): number {
+  return contenu.match(/[\p{L}\p{N}]+(?:['’._-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+}
+
 /** Les fins de ligne, comme on les écrit : LF ou CRLF. */
 export function libelleFins(fins: FinsDeLigne): string {
   return fins === 'crlf' ? 'CRLF' : 'LF';

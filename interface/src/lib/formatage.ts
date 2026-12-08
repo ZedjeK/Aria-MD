@@ -500,3 +500,66 @@ export function raccourciVersAction(frappe: {
       return null;
   }
 }
+
+/** Le marqueur d'une ligne de liste : indentation, puce ou numéro, et case à cocher éventuelle. */
+const ELEMENT_DE_LISTE = /^(\s*)(?:([-*+])[ \t]+(\[[ xX]\](?:[ \t]+|$))?|(\d+)([.)])[ \t]+)/;
+/** Une ligne de séparation (`* * *`, `- - -`) ressemble à une puce, mais n'en est pas une. */
+const SEPARATION = /^\s*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+
+/**
+ * La touche Entrée dans une liste : la puce, le numéro suivant ou une case vide sur la nouvelle ligne ; sur un élément
+ * resté vide, le marqueur s'en va et la liste s'arrête. Rien (Entrée fait son travail habituel) hors d'une liste, avec
+ * une sélection, avant la fin du marqueur ou dans un bloc de code.
+ */
+export function continuerListe(texte: string, debut: number, fin: number): Edition | null {
+  if (debut !== fin) return null;
+  const de = debutDeLigne(texte, debut);
+  const a = finDeLigne(texte, debut);
+  const ligne = texte.slice(de, a);
+  const lu = ELEMENT_DE_LISTE.exec(ligne);
+  if (lu === null || SEPARATION.test(ligne) || debut < de + lu[0].length) return null;
+  if (ouvertureDuBlocTouche(texte, debut, debut) !== null) return null;
+  if (ligne.slice(lu[0].length).trim() === '') return { de, a, par: '', debut: de, fin: de };
+  const [, indentation = '', puce, coche, numero, point = ''] = lu;
+  const marqueur =
+    puce === undefined ? `${Number(numero) + 1}${point} ` : coche === undefined ? `${puce} ` : `${puce} [ ] `;
+  const par = `\n${indentation}${marqueur}`;
+  return { de: debut, a: debut, par, debut: debut + par.length, fin: debut + par.length };
+}
+
+const RETRAIT = 4;
+
+/** De combien un élément de liste se décale : la largeur de sa puce ou de son numéro, pour devenir un sous-élément. */
+function largeurDeMarqueur(ligne: string): number | null {
+  const lu = /^\s*(?:([-*+])|(\d+[.)]))[ \t]/.exec(ligne);
+  return lu === null || SEPARATION.test(ligne) ? null : (lu[1] ?? lu[2] ?? '').length + 1;
+}
+
+/**
+ * Tab et Maj+Tab. Un élément de liste, ou plusieurs lignes sélectionnées, se décalent en entier ; ailleurs, Tab écrit des
+ * espaces jusqu'à la colonne suivante (de 4 en 4). Maj+Tab retire le même retrait en début de ligne.
+ */
+export function indenter(texte: string, debut: number, fin: number, retirer: boolean): Edition {
+  const plage = plageLignes(texte, debut, fin);
+  const dansUnBloc = ouvertureDuBlocTouche(texte, debut, fin) !== null;
+  const marqueur = dansUnBloc ? null : largeurDeMarqueur(plage.lignes[0] ?? '');
+  const largeur = marqueur ?? RETRAIT;
+  const plusieurs = plage.lignes.length > 1;
+  if (!retirer && !plusieurs && marqueur === null) {
+    const par = ' '.repeat(RETRAIT - ((debut - plage.de) % RETRAIT));
+    return { de: debut, a: fin, par, debut: debut + par.length, fin: debut + par.length };
+  }
+  const nouvelles = plage.lignes.map((ligne) => {
+    if (!retirer) return plusieurs && ligne === '' ? ligne : ' '.repeat(largeur) + ligne;
+    if (ligne.startsWith('\t')) return ligne.slice(1);
+    const espaces = /^ */.exec(ligne)?.[0].length ?? 0;
+    return ligne.slice(Math.min(espaces, largeur));
+  });
+  const par = nouvelles.join('\n');
+  if (par === texte.slice(plage.de, plage.a)) return { de: debut, a: debut, par: '', debut, fin };
+  if (plusieurs) return { de: plage.de, a: plage.a, par, debut: plage.de, fin: plage.de + par.length };
+  // Une seule ligne : la sélection suit son texte.
+  const ecart = par.length - (plage.a - plage.de);
+  const suivre = (position: number): number => Math.max(plage.de, position + ecart);
+  return { de: plage.de, a: plage.a, par, debut: suivre(debut), fin: suivre(fin) };
+}
