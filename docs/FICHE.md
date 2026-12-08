@@ -7,7 +7,7 @@ jour quand l'appli change.
 | --- | --- |
 | Nom | Aria MD (dépôt et exe : `Aria-MD`) |
 | Promesse | Éditeur et lecteur Markdown simple : code et aperçu, plan cliquable, raccourcis de mise en forme, 100 % local |
-| Élément orange du logo | un M↓ (la marque Markdown), dessiné dans le creux du A |
+| Symbole de la cartouche | un M↓ (la marque Markdown), dans `docs/symbole.svg` |
 | Fond animé | « Markdown qui se rend » (`interface/src/lib/motif.ts`, motif donné à la fenêtre du socle) : des lignes de Markdown fantômes (`# Titre`, `**gras**`, `==surligné==`, listes, citation, code, lien) s'écrivent, se rendent, restent, puis s'effacent, le temps d'un passage ; aléatoires : le départ, la place, le contenu et ce qui se rend ; nombre par défaut : celui du socle, 2 à 5 ; réglages `fond.actif`, `fond.vitesse`, `fond.minimum`, `fond.maximum` ; zone principale seulement, en pause fenêtre cachée, coupé si Windows demande moins d'animations |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | la version épinglée dans `appli/Cargo.toml` et `interface/package.json` |
