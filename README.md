@@ -62,7 +62,7 @@ L'appli n'envoie rien elle-même.
 ## Premiers pas
 
 Au premier lancement, un assistant présente l'appli et règle l'essentiel ; il se rouvre depuis les Paramètres. Ouvre
-ensuite un fichier, ou commence à écrire : l'aperçu suit, et l'onglet « Plan » de la barre latérale liste tes titres.
+ensuite un fichier, ou commence à écrire : l'aperçu suit, et le Plan, à droite, liste tes titres. Les outils de mise en forme sont dans la barre du haut.
 
 ## Au quotidien
 

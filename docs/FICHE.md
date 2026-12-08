@@ -11,6 +11,7 @@ jour quand l'appli change.
 | Fond animé | « Markdown qui se rend » (`interface/src/lib/motif.ts`, motif donné à la fenêtre du socle) : des lignes de Markdown fantômes (`# Titre`, `**gras**`, `==surligné==`, listes, citation, code, lien) s'écrivent, se rendent, restent, puis s'effacent, le temps d'un passage ; aléatoires : le départ, la place, le contenu et ce qui se rend ; nombre par défaut : celui du socle, 2 à 5 ; réglages `fond.actif`, `fond.vitesse`, `fond.minimum`, `fond.maximum` ; zone principale seulement, en pause fenêtre cachée, coupé si Windows demande moins d'animations |
 | Stack | Rust, Tauri 2, Svelte 5 (TypeScript) |
 | Socle | la version épinglée dans `appli/Cargo.toml` et `interface/package.json` |
+| Mise en page | page « Éditeur » pleine (toute la largeur de la fenêtre), sans titre de page : barre d'outils en haut, texte et aperçu qui prennent la hauteur libre, Plan à droite, repliable |
 | Modules en option | `fichiers` : fenêtres « Ouvrir » et « Enregistrer sous », glisser-déposer, fichiers ouverts depuis l'Explorateur, association des `.md` (case décochée d'office) |
 | Moteurs et modèles | aucun |
 | Droits administrateur | non |

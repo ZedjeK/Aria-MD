@@ -1,8 +1,9 @@
 <!--
-  L'éditeur : le texte du document et son aperçu, en trois vues (Code, Aperçu, Double), ses actions, et à droite une
-  barre latérale à deux onglets, repliable : « Raccourcis » (la mise en forme Markdown : titres, gras, listes…) et « Plan »
-  (les titres du document, cliquables). Le fichier lui-même est géré côté Rust (boîtes « Ouvrir » et « Enregistrer sous »,
-  copie avant remplacement) : ici, seulement le texte. Un seul bouton orange : « Enregistrer », sur le panneau accentué.
+  L'éditeur : en haut la barre d'outils (la mise en forme Markdown : titres, gras, listes…), dessous le texte du
+  document et son aperçu, en trois vues (Code, Aperçu, Double), avec ses actions, et à droite le Plan (les titres du
+  document, cliquables), repliable. La page remplit la fenêtre, en largeur et en hauteur. Le fichier lui-même est géré
+  côté Rust (boîtes « Ouvrir » et « Enregistrer sous », copie avant remplacement) : ici, seulement le texte. Un seul
+  bouton orange : « Enregistrer », sur le panneau accentué.
 -->
 <script lang="ts">
   import { ASavoir, Bouton, Panneau, SousOnglets, ZoneDepot, type Outils } from 'aria-interface';
@@ -15,7 +16,7 @@
   import type { Session } from '../lib/session.svelte.js';
   import { appliquerDansZone, defilerVersPosition } from '../lib/zoneTexte';
   import Apercu from '../lib/composants/Apercu.svelte';
-  import PanneauOutils from '../lib/composants/PanneauOutils.svelte';
+  import BarreOutils from '../lib/composants/BarreOutils.svelte';
   import PanneauPlan from '../lib/composants/PanneauPlan.svelte';
 
   interface Props {
@@ -58,23 +59,13 @@
     { id: 'apercu', titre: 'Aperçu' },
     { id: 'double', titre: 'Double' },
   ];
-  const onglets = [
-    { id: 'raccourcis', titre: 'Raccourcis' },
-    { id: 'plan', titre: 'Plan' },
-  ];
-  const commentaires: Record<string, string> = {
-    raccourcis:
-      'Chaque bouton agit sur la sélection, ou sur le mot ou la ligne du curseur ; le même raccourci retire la mise en forme. Ctrl+Z annule.',
-    plan: 'Un clic sur un titre place le curseur dessus et amène le code et l’aperçu jusque-là. Le titre sous lequel tu écris est marqué. Cherche un titre, replie ses sous-titres, ou numérote le plan.',
-  };
 
   let zone = $state<HTMLTextAreaElement | null>(null);
   let cadreApercu = $state<HTMLDivElement | null>(null);
   /** « code », « apercu » ou « double ». */
   let vue = $state('double');
-  let onglet = $state('raccourcis');
-  let barreOuverte = $state(true);
-  /** Le plan garde sa recherche, ses replis et ses numéros quand on passe à l'autre onglet. */
+  let planOuvert = $state(true);
+  /** Le plan garde sa recherche, ses replis et ses numéros quand on le masque. */
   let recherchePlan = $state('');
   let repliesPlan = $state<ReadonlySet<string>>(new Set());
   let numerotePlan = $state(false);
@@ -178,111 +169,161 @@
 
 <svelte:window onkeydown={raccourci} />
 
-<h1>Éditeur</h1>
-<p class="sous-titre">
-  Ouvre un fichier Markdown, modifie-le, enregistre-le. L'ancien contenu est gardé avant chaque remplacement.
-</p>
+<!-- Le chemin en haut de la fenêtre dit déjà où l'on est : le titre ne reste que pour les lecteurs d'écran. -->
+<h1 class="hors-ecran">Éditeur</h1>
 
-{#if session.melange}
-  <ASavoir>Ce fichier mélange des fins de ligne (LF et CRLF) : elles seront unifiées à l'enregistrement.</ASavoir>
-{/if}
-
-<ZoneDepot texte="Dépose ton fichier Markdown pour l’ouvrir" deposer={(chemins) => chemins[0] && deposer(chemins[0])}>
-<div class="espace" class:sans-barre={!barreOuverte}>
-  <Panneau {titre} accentue>
-    <div class="entete-vues">
-      <SousOnglets onglets={vues} bind:actif={vue} />
-      <Bouton genre="discret" petit onclick={() => (barreOuverte = !barreOuverte)}>
-        {barreOuverte ? 'Masquer la barre' : 'Afficher la barre'}
-      </Bouton>
-    </div>
-
-    <div class="cadre-vues">
-      <div class="vues" data-vue={vue}>
-        <textarea
-          class="code"
-          class:cache={vue === 'apercu'}
-          aria-label="Contenu du document"
-          spellcheck="false"
-          readonly={session.occupe}
-          value={session.contenu}
-          bind:this={zone}
-          oninput={saisie}
-          onkeydown={touche}
-          onkeyup={suivreCurseur}
-          onclick={suivreCurseur}
-          onfocus={suivreCurseur}
-          onscroll={codeDefile}
-        ></textarea>
-        <div class="cadre-apercu" class:cache={vue === 'code'} bind:this={cadreApercu} onscroll={apercuDefile}>
-          <Apercu {blocs} />
-        </div>
-      </div>
-    </div>
-
-    <p class="infos code discret">
-      {lignes}
-      {lignes > 1 ? 'lignes' : 'ligne'} · {libelleFins(session.finsDeLigne)}{session.chemin ? ` · ${session.chemin}` : ''}
-    </p>
-    <div class="actions">
-      <Bouton genre="discret" desactive={session.occupe} onclick={nouveau}>Nouveau</Bouton>
-      <Bouton desactive={session.occupe} onclick={ouvrir}>Ouvrir</Bouton>
-      <Bouton desactive={session.occupe} onclick={() => void session.enregistrerSous()}>Enregistrer sous</Bouton>
-      <Bouton genre="principal" desactive={session.occupe} onclick={() => void session.enregistrer()}>
-        Enregistrer
-      </Bouton>
-    </div>
-  </Panneau>
-
-  {#if barreOuverte}
-    <aside class="barre" aria-label="Barre latérale de l'éditeur">
-      <Panneau titre="Outils">
-        <SousOnglets {onglets} bind:actif={onglet} />
-        <div class="commentaire"><ASavoir>{commentaires[onglet]}</ASavoir></div>
-        {#if onglet === 'raccourcis'}
-          <PanneauOutils {appliquer} {blocCodeEn} desactive={vue === 'apercu'} />
-        {:else}
-          <PanneauPlan
-            {titres}
-            {courant}
-            {aller}
-            bind:recherche={recherchePlan}
-            bind:replies={repliesPlan}
-            bind:numerote={numerotePlan}
-          />
-        {/if}
-      </Panneau>
-    </aside>
+<div class="editeur">
+  {#if session.melange}
+    <ASavoir>Ce fichier mélange des fins de ligne (LF et CRLF) : elles seront unifiées à l'enregistrement.</ASavoir>
   {/if}
+
+  <ZoneDepot texte="Dépose ton fichier Markdown pour l’ouvrir" deposer={(chemins) => chemins[0] && deposer(chemins[0])}>
+    <BarreOutils {appliquer} {blocCodeEn} desactive={vue === 'apercu'} />
+
+    <div class="espace" class:sans-plan={!planOuvert}>
+      <Panneau {titre} accentue>
+        <div class="entete-vues">
+          <SousOnglets onglets={vues} bind:actif={vue} />
+          <Bouton genre="discret" petit onclick={() => (planOuvert = !planOuvert)}>
+            {planOuvert ? 'Masquer le plan' : 'Afficher le plan'}
+          </Bouton>
+        </div>
+
+        <div class="cadre-vues">
+          <div class="vues" data-vue={vue}>
+            <textarea
+              class="code"
+              class:cache={vue === 'apercu'}
+              aria-label="Contenu du document"
+              spellcheck="false"
+              readonly={session.occupe}
+              value={session.contenu}
+              bind:this={zone}
+              oninput={saisie}
+              onkeydown={touche}
+              onkeyup={suivreCurseur}
+              onclick={suivreCurseur}
+              onfocus={suivreCurseur}
+              onscroll={codeDefile}
+            ></textarea>
+            <div class="cadre-apercu" class:cache={vue === 'code'} bind:this={cadreApercu} onscroll={apercuDefile}>
+              <Apercu {blocs} />
+            </div>
+          </div>
+        </div>
+
+        <div class="pied">
+          <p class="infos code discret">
+            {lignes}
+            {lignes > 1 ? 'lignes' : 'ligne'} · {libelleFins(session.finsDeLigne)}{session.chemin ? ` · ${session.chemin}` : ''}
+          </p>
+          <div class="actions">
+            <Bouton genre="discret" desactive={session.occupe} onclick={nouveau}>Nouveau</Bouton>
+            <Bouton desactive={session.occupe} onclick={ouvrir}>Ouvrir</Bouton>
+            <Bouton desactive={session.occupe} onclick={() => void session.enregistrerSous()}>Enregistrer sous</Bouton>
+            <Bouton genre="principal" desactive={session.occupe} onclick={() => void session.enregistrer()}>
+              Enregistrer
+            </Bouton>
+          </div>
+        </div>
+      </Panneau>
+
+      {#if planOuvert}
+        <aside class="plan" aria-label="Plan du document">
+          <Panneau titre="Plan">
+            <div class="liste">
+              <PanneauPlan
+                {titres}
+                {courant}
+                {aller}
+                bind:recherche={recherchePlan}
+                bind:replies={repliesPlan}
+                bind:numerote={numerotePlan}
+              />
+            </div>
+          </Panneau>
+        </aside>
+      {/if}
+    </div>
+  </ZoneDepot>
 </div>
-</ZoneDepot>
 
 <style>
-  .espace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 16px;
-    align-items: start;
+  /*
+    La page est déclarée pleine au socle (toute la largeur). Ici on resserre ses marges, pour cette page seule (elle se
+    reconnaît à .editeur) : la hauteur va au texte.
+  */
+  :global(main .page:has(> .editeur)) {
+    gap: 8px;
+    padding: 4px 16px 8px;
   }
 
-  .espace.sans-barre {
+  .hors-ecran {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Toute la hauteur libre ; sous ce plancher, la page défile plutôt que d'écraser le texte. */
+  .editeur {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 480px;
+  }
+
+  .editeur > :global(.zone) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .espace {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 20%, 340px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .espace.sans-plan {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Fenêtre étroite : la barre latérale passe sous le texte. */
-  @media (max-width: 980px) {
-    .espace {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .plan {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
 
-  .barre {
-    position: sticky;
-    top: 0;
+  /* Les deux panneaux prennent toute la hauteur, et leur contenu se partage ce qui reste. */
+  .espace > :global(.panneau),
+  .plan > :global(.panneau) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
   }
 
-  .commentaire {
-    margin-top: 10px;
+  .espace :global(.panneau > .dedans) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+
+  .liste {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
   }
 
   .entete-vues {
@@ -290,20 +331,25 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .cadre-vues {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
     container-type: inline-size;
   }
 
   /* Une vue seule remplit la place ; en vue Double, le code et l'aperçu sont l'un sous l'autre, ou côte à côte si la zone est large. */
   .vues {
     display: grid;
+    flex: 1;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
-    height: clamp(360px, 62vh, 960px);
+    min-height: 0;
   }
 
   .vues[data-vue='double'] {
@@ -337,14 +383,25 @@
 
   .cadre-apercu {
     height: 100%;
+    min-height: 0;
     padding: 14px 20px;
     overflow-y: auto;
     border: 1px solid var(--ligne);
     background: var(--fond);
   }
 
+  .pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 10px;
+  }
+
   .infos {
-    margin: 10px 0 0;
+    min-width: 0;
+    margin: 0;
     font-size: 12px;
     overflow-wrap: anywhere;
   }
@@ -354,6 +411,6 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 12px;
-    margin-top: 16px;
+    margin-left: auto;
   }
 </style>

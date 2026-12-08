@@ -1,8 +1,8 @@
 <!--
-  L'onglet « Plan » de la barre latérale de l'éditeur : les titres du document, le glossaire du texte. Ils sont indentés selon
+  Le Plan, à droite de l'éditeur : les titres du document, le glossaire du texte. Ils sont indentés selon
   leur niveau, avec ou sans numéros (1, 1.1, 1.2…), et un titre qui a des sous-titres se replie. Une recherche filtre les titres
   (sans tenir compte des majuscules ni des accents). Un clic sur un titre place le curseur dessus ; celui sous lequel se
-  trouve le curseur est marqué. Ce qui est recherché, replié et numéroté reste quand on change d'onglet : l'état vit dans
+  trouve le curseur est marqué. Ce qui est recherché, replié et numéroté reste quand on masque le plan : l'état vit dans
   l'éditeur.
 -->
 <script lang="ts">
@@ -44,7 +44,7 @@
 </script>
 
 {#if titres.length === 0}
-  <p class="vide">Aucun titre pour l'instant. Écris « # Titre », ou utilise les boutons H1 à H6 de l'onglet Raccourcis.</p>
+  <p class="vide">Aucun titre pour l'instant. Écris « # Titre », ou utilise les boutons H1 à H6 de la barre d'outils.</p>
 {:else}
   <div class="outils">
     <input type="search" placeholder="Chercher un titre" aria-label="Chercher un titre" bind:value={recherche} />
@@ -142,7 +142,8 @@
   }
 
   .gestes {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 

@@ -1,5 +1,5 @@
 <!--
-  Un outil de la barre latérale de l'éditeur : un petit bouton en biais qui applique une mise en forme. Il ne prend pas le
+  Un outil de la barre d'outils de l'éditeur : un petit bouton en biais qui applique une mise en forme. Il ne prend pas le
   focus à la souris : la zone de texte garde sa sélection, et c'est sur elle que l'outil agit.
 -->
 <script lang="ts">
