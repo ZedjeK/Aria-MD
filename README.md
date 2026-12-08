@@ -1,23 +1,62 @@
 <p align="center">
-  <img src="docs/logo.png" width="160" alt="Logo d'Aria MD : un A néon glitché avec un M↓ orange dans son creux">
+  <img src="docs/logo.png" width="160"
+    alt="Logo d'Aria MD : le A néon de la famille Aria dans sa cartouche, avec le M↓ orange de Markdown">
 </p>
 
 <h1 align="center">Aria MD</h1>
 
 <p align="center">
-  Éditeur et lecteur Markdown simple : code et aperçu, plan cliquable, raccourcis de mise en forme, 100 % local
+  <strong>
+    Éditeur et lecteur Markdown simple : code et aperçu, plan cliquable, raccourcis de mise en forme, 100 % local
+  </strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ZedjeK/Aria-MD/releases/latest">
+    <img src="https://img.shields.io/github/v/release/ZedjeK/Aria-MD?label=version&color=f28c28" alt="Dernière version">
+  </a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4" alt="Windows 10 ou 11, 64 bits">
+  <img src="https://img.shields.io/badge/t%C3%A9l%C3%A9m%C3%A9trie-aucune-2ea44f" alt="Aucune télémétrie">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/ZedjeK/Aria-MD?label=licence&color=5b7cfa" alt="Licence MIT">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ZedjeK/Aria-MD/releases/latest"><strong>⬇️ Télécharger la dernière version</strong></a>
+  · <a href="#installation">Installation</a>
+  · <a href="#limites-à-connaître">Limites à connaître</a>
+</p>
+
+<p align="center">
+  <img src="docs/capture.png" width="900"
+    alt="Aria MD en double vue : le code Markdown à gauche, l'aperçu rendu à droite avec un bloc PowerShell coloré
+    et son bouton Copier, et le plan du document, cliquable, sur le côté">
 </p>
 
 ## Ce qu'il fait
 
-- Ouvre, modifie et enregistre des fichiers Markdown : par la fenêtre « Ouvrir », par glisser-déposer, ou depuis
-  l'Explorateur si tu associes les `.md` à Aria MD (dans les Paramètres, case décochée d'office).
-- Montre le code, l'aperçu, ou les deux : côte à côte quand la fenêtre est large, l'un sous l'autre sinon.
-- Pose la mise en forme d'un clic ou au clavier : titres, gras, italique, listes, citation, tableau, lien, blocs de code
-  dans le langage choisi.
-- Colore le code de l'aperçu, avec un bouton « Copier ».
-- Dresse le plan du document : chaque titre est cliquable, avec une recherche, un repli et des numéros.
-- Garde un brouillon du texte non enregistré, à récupérer si l'appli s'est arrêtée avant l'enregistrement.
+Tu écris ton Markdown d'un côté, tu vois le rendu de l'autre, et le plan de ton document reste à un clic. Pas de compte,
+pas de cloud, aucune télémétrie : tes fichiers ne quittent pas ton PC.
+
+- **Code, aperçu ou les deux** : côte à côte quand la fenêtre est large, l'un sous l'autre sinon. L'aperçu suit ta
+  frappe et défile avec le code.
+- **La mise en forme d'un clic ou au clavier** : titres, gras, italique, barré, surligné, listes, tâches, citation,
+  tableau, lien, séparateur, et blocs de code dans le langage choisi.
+- **Du code lisible** : l'aperçu colore 32 langages (PowerShell, Bash, Python, Rust, JavaScript, SQL, YAML…), avec un
+  bouton « Copier » sur chaque bloc.
+- **Un plan cliquable** : chaque titre amène le code et l'aperçu dessus. Le plan se cherche, se replie par niveau et se
+  numérote (1, 1.1, 1.2…).
+- **Rien ne se perd** : avant chaque enregistrement qui remplace un fichier, l'appli garde une copie de l'ancien
+  contenu, à restaurer depuis la page « Journal ». Le texte non enregistré est gardé en brouillon, à récupérer si
+  l'appli s'est arrêtée avant l'enregistrement.
+- **Tes fichiers, à ta façon** : ouvre-les par la fenêtre « Ouvrir », par glisser-déposer, ou depuis l'Explorateur si
+  tu associes les `.md` à Aria MD (dans les Paramètres, case décochée d'office).
+- **Sobre** : un exe de 6 Mo, 235 Mo de mémoire au repos (WebView2 compris), une fenêtre affichée en moins d'une
+  seconde. Mesuré sur un seul poste Windows 11, avec la version 0.2.1.
+
+Ce qu'il ne fait pas, par choix : pas d'édition « WYSIWYG », pas de synchronisation en ligne, pas d'export vers
+d'autres formats.
 
 ## Avant de commencer
 
@@ -62,7 +101,8 @@ L'appli n'envoie rien elle-même.
 ## Premiers pas
 
 Au premier lancement, un assistant présente l'appli et règle l'essentiel ; il se rouvre depuis les Paramètres. Ouvre
-ensuite un fichier, ou commence à écrire : l'aperçu suit, et le Plan, à droite, liste tes titres. Les outils de mise en forme sont dans la barre du haut.
+ensuite un fichier, ou commence à écrire : l'aperçu suit, et le Plan, à droite, liste tes titres. Les outils de mise
+en forme sont dans la barre du haut.
 
 ## Au quotidien
 
@@ -75,8 +115,8 @@ ensuite un fichier, ou commence à écrire : l'aperçu suit, et le Plan, à droi
 
 Les autres raccourcis sont dans l'infobulle de chaque bouton.
 
-Dans la zone de texte, Entrée continue une liste (et l'arrête sur un élément vide), Tab indente et Maj+Tab retire
-l'indentation. Pour quitter la zone au clavier : Échap, puis Tab.
+À partir de la version qui suivra la 0.2.1 : dans la zone de texte, Entrée continue une liste (et l'arrête sur un
+élément vide), Tab indente et Maj+Tab retire l'indentation. Pour quitter la zone au clavier : Échap, puis Tab.
 
 ## Où sont tes données
 
