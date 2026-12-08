@@ -1,7 +1,7 @@
 <!--
   Aria MD, posée sur la fenêtre du socle (Fenetre) : menu latéral, barre de titre, décor, bandeau de mise à jour,
-  Journal, Paramètres et assistant viennent de lui. L'appli donne son logo, sa page « Éditeur » (large, pour le code et
-  l'aperçu côte à côte), sa pastille « Document », son fond animé, et décide du sort des modifications non enregistrées.
+  Journal, Paramètres et assistant viennent de lui. L'appli donne son logo, sa page « Éditeur » (pleine : toute la largeur de la
+  fenêtre), sa pastille « Document », son fond animé, et décide du sort des modifications non enregistrées.
 -->
 <script lang="ts">
   import {
@@ -27,7 +27,7 @@
   /** Ce qu'on allait faire quand des modifications non enregistrées ont demandé qu'on décide d'abord. */
   type Suite = { genre: 'ouvrir' | 'nouveau' | 'fermer' } | { genre: 'fichier'; chemin: string };
 
-  const familles: Famille[] = [{ titre: 'Travail', pages: [{ id: 'editeur', titre: 'Éditeur', large: true }] }];
+  const familles: Famille[] = [{ titre: 'Travail', pages: [{ id: 'editeur', titre: 'Éditeur', pleine: true }] }];
 
   let suite = $state<Suite | null>(null);
   /** Le brouillon laissé par un arrêt avant l'enregistrement, proposé au lancement. */

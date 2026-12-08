@@ -250,11 +250,10 @@
 
 <style>
   /*
-    La page de l'éditeur remplit la fenêtre. Le socle borne la largeur des pages : on lève la borne pour celle-ci seule
-    (elle se reconnaît à .editeur), sans toucher aux autres.
+    La page est déclarée pleine au socle (toute la largeur). Ici on resserre ses marges, pour cette page seule (elle se
+    reconnaît à .editeur) : la hauteur va au texte.
   */
   :global(main .page:has(> .editeur)) {
-    max-width: none;
     gap: 8px;
     padding: 4px 16px 8px;
   }
@@ -288,7 +287,7 @@
   .espace {
     display: grid;
     flex: 1;
-    grid-template-columns: minmax(0, 1fr) clamp(200px, 20%, 340px);
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 20%, 340px);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     min-height: 0;
@@ -324,7 +323,7 @@
   .liste {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden auto;
   }
 
   .entete-vues {

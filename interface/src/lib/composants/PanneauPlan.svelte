@@ -142,7 +142,8 @@
   }
 
   .gestes {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
