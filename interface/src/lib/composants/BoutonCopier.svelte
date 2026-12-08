@@ -1,6 +1,6 @@
 <!--
   Le bouton « Copier » d'un bloc de code de l'aperçu : il copie le texte dans le presse-papiers, puis dit « Copié » (ou
-  « Échec » si Windows a refusé) pendant un instant. Même forme que les outils de la barre latérale.
+  « Échec » si Windows a refusé) pendant un instant. Même forme que les outils de la barre d'outils.
 -->
 <script lang="ts">
   import { onDestroy } from 'svelte';

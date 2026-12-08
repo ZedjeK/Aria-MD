@@ -1,4 +1,4 @@
-// Les outils de la barre latérale de l'éditeur : leurs libellés et leurs raccourcis clavier, rangés par groupe.
+// Les outils de la barre d'outils de l'éditeur : leurs libellés et leurs raccourcis clavier, rangés par groupe.
 // Les raccourcis écrits ici sont ceux que reconnaît `raccourciVersAction` (formatage.ts) : un test vérifie qu'ils
 // concordent.
 import type { Action } from './formatage';

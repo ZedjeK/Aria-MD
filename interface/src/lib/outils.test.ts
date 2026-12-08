@@ -45,7 +45,7 @@ function frappeDe(raccourci: string): { key: string; code: string; ctrlKey: bool
   };
 }
 
-describe('outils de la barre latérale', () => {
+describe('barre d’outils', () => {
   it('proposent chaque action une fois, ni plus ni moins', () => {
     expect(outils.map((o) => o.action).sort()).toEqual([...TOUTES_LES_ACTIONS].sort());
   });

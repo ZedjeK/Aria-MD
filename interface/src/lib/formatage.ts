@@ -1,4 +1,4 @@
-// La mise en forme Markdown d'une zone de texte : ce que fait chaque raccourci de la barre latérale sur un texte et une
+// La mise en forme Markdown d'une zone de texte : ce que fait chaque raccourci de la barre d'outils sur un texte et une
 // sélection. Des fonctions pures : elles ne touchent pas au DOM et se testent sans écran.
 //
 // Une action ne réécrit pas le texte : elle dit quelle partie remplacer et par quoi (une « édition »). L'interface
