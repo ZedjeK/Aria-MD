@@ -295,7 +295,7 @@ describe('Entrée dans une liste', () => {
   /** Le curseur est écrit « | » ; rend le texte obtenu avec le curseur, ou rien si Entrée reste normale. */
   const entree = (avec: string): string | null => {
     const position = avec.indexOf('|');
-    const texte = avec.replace('|', '');
+    const texte = avec.slice(0, position) + avec.slice(position + 1);
     const edition = continuerListe(texte, position, position);
     if (edition === null) return null;
     const nouveau = appliquerEdition(texte, edition);
