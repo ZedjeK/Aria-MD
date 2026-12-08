@@ -75,6 +75,9 @@ ensuite un fichier, ou commence à écrire : l'aperçu suit, et le Plan, à droi
 
 Les autres raccourcis sont dans l'infobulle de chaque bouton.
 
+Dans la zone de texte, Entrée continue une liste (et l'arrête sur un élément vide), Tab indente et Maj+Tab retire
+l'indentation. Pour quitter la zone au clavier : Échap, puis Tab.
+
 ## Où sont tes données
 
 Tout est dans `%USERPROFILE%\.Aria-MD` :
