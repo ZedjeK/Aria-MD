@@ -3,7 +3,16 @@
 Un bloc par version, le plus récent en haut. Les notes complètes d'une version
 sont dans `docs/releases/`.
 
-## 0.2.0 - 2026-12-06
+## 0.2.1 - 2026-12-08
+
+### Modifié
+
+- Les outils de mise en forme sont dans une barre en haut de l’éditeur ; les langages de bloc de code sont dans une liste. Seul le Plan reste à droite, repliable.
+- L’éditeur remplit la fenêtre, en largeur et en hauteur.
+- Socle partagé des applis Aria 2.6.0 et Tauri 2.13.
+- Nouveau logo : la cartouche de la famille Aria, avec le M↓.
+
+## 0.2.0 - non publiée (contenue dans la 0.2.1)
 
 ### Modifié
 
