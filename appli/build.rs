@@ -24,6 +24,8 @@ const COMMANDES_APPLI: &[&str] = &[
     "resoudre_lien",
     "ouvrir_lien",
     "exporter_html",
+    "lire_dossiers",
+    "ouvrir_dossier_retenu",
 ];
 
 fn main() {

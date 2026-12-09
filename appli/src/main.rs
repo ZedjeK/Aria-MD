@@ -60,6 +60,8 @@ fn main() {
                 commandes::resoudre_lien,
                 commandes::ouvrir_lien,
                 commandes::exporter_html,
+                commandes::lire_dossiers,
+                commandes::ouvrir_dossier_retenu,
             ],
         )
         .types_de_fichiers(TYPES)

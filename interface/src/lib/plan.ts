@@ -147,6 +147,18 @@ export function niveauMontre(titres: Titre[], replies: ReadonlySet<string>, nive
   return attendues.length === replies.size && attendues.every((cle) => replies.has(cle));
 }
 
+/**
+ * Le seul niveau à allumer parmi les boutons H1 à H6, ou `null` si les replis ne correspondent à aucun. Quand rien n'est
+ * replié, c'est H6 (tout est montré) : plusieurs niveaux se valent sur un document peu profond, on n'en allume qu'un.
+ */
+export function niveauAllume(titres: Titre[], replies: ReadonlySet<string>): number | null {
+  if (replies.size === 0) return 6;
+  for (let niveau = 1; niveau <= 6; niveau += 1) {
+    if (niveauMontre(titres, replies, niveau)) return niveau;
+  }
+  return null;
+}
+
 /** Le texte sans majuscules ni accents : « Écrire » est trouvé par « ecrire ». */
 export function normaliser(texte: string): string {
   return texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

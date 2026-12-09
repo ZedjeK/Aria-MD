@@ -105,7 +105,7 @@ pub fn ecrire(dossier: &Dossier, numero: u64, contenu: &str, nom: Option<&str>) 
 }
 
 /// La date et l'heure locales (UTC si Windows ne donne pas le décalage), `AAAA-MM-JJ HH:MM:SS`.
-fn maintenant() -> String {
+pub(crate) fn maintenant() -> String {
     let instant = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
     let forme = format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
     // La forme ne demande que des champs qu'une date a toujours.

@@ -12,6 +12,7 @@ import {
   numeros,
   titreCourant,
   type Titre,
+  niveauAllume,
 } from './plan';
 
 const textes = (contenu: string): string[] => extraireTitres(contenu).map((t) => t.texte);
@@ -184,5 +185,24 @@ describe('plan enrichi : numéros, replis et recherche', () => {
     it('ne replie rien dans un plan vide', () => {
       expect(clesJusquAuNiveau([], 1)).toEqual([]);
     });
+  });
+});
+
+describe('niveauAllume', () => {
+  const titres = extraireTitres('# Un\n## Deux\n### Trois\n#### Quatre');
+
+  it('allume H6 quand rien n’est replié, et lui seul', () => {
+    expect(niveauAllume(titres, new Set())).toBe(6);
+  });
+
+  it('allume le niveau auquel les replis correspondent', () => {
+    expect(niveauAllume(titres, new Set(clesJusquAuNiveau(titres, 1)))).toBe(1);
+    expect(niveauAllume(titres, new Set(clesJusquAuNiveau(titres, 2)))).toBe(2);
+    expect(niveauAllume(titres, new Set(clesJusquAuNiveau(titres, 3)))).toBe(3);
+  });
+
+  it('reconnaît un niveau obtenu à la main, et n’allume rien pour des replis qui n’en forment aucun', () => {
+    expect(niveauAllume(titres, new Set([cleDeTitre(titres, 2)]))).toBe(3);
+    expect(niveauAllume(titres, new Set(['inconnu']))).toBeNull();
   });
 });

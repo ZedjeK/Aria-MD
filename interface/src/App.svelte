@@ -22,6 +22,7 @@
   import { onMount } from 'svelte';
   import DialogueBrouillon from './dialogues/Brouillon.svelte';
   import DialogueModifications from './dialogues/Modifications.svelte';
+  import DialogueRecents from './dialogues/Recents.svelte';
   import {
     ecouterFermeture,
     effacerBrouillon,
@@ -33,7 +34,7 @@
   import ArbreDossier from './lib/composants/ArbreDossier.svelte';
   import BarreOnglets from './lib/composants/BarreOnglets.svelte';
   import { Dossier } from './lib/dossier.svelte.js';
-  import { FILTRES, brouillonUtile, detailDocument, lieuCourt, nomAffiche, tonDocument } from './lib/documents';
+  import { FILTRES, brouillonUtile, detailDocument, nomAffiche, tonDocument } from './lib/documents';
   import { motifMarkdown } from './lib/motif';
   import { MAX_ONGLETS, Onglets } from './lib/onglets.svelte.js';
   import { Recents } from './lib/recents.svelte.js';
@@ -76,6 +77,8 @@
   const recents = new Recents(signaler);
   // Le dossier ouvert et son arborescence : Rust seul lit le disque, et n'ouvre que ce qui est dans ce dossier.
   const dossier = new Dossier(signaler);
+  /** La fenêtre des fichiers récents est ouverte. */
+  let recentsOuverts = $state(false);
   // Les documents ouverts : ils vivent ici, pour que la page puisse changer sans les perdre.
   const onglets = new Onglets((id) => new Session(id, signaler, () => void recents.charger()));
   // Ce que l'éditeur montre autour du texte : il vit ici, comme les documents, pour que le menu et la page le partagent.
@@ -125,6 +128,7 @@
   onMount(() => {
     void (async () => {
       void recents.charger();
+      void dossier.chargerRetenus();
       try {
         affichage.charger((await lireReglages()).appli);
       } catch (e) {
@@ -349,27 +353,24 @@
 <Fenetre {logo} {familles} {pastilles} motif={motifMarkdown}>
   {#snippet menu(page, outils)}
     {#if page === 'editeur'}
-      <p class="famille">Récents</p>
-      {#if recents.liste.length === 0}
-        <p class="aucun">Aucun fichier pour l'instant.</p>
-      {:else}
-        <ul class="recents">
-          {#each recents.liste as recent (recent.chemin)}
-            <li>
-              <button
-                type="button"
-                class="recent"
-                title={recent.chemin}
-                onclick={() => void ouvrirChemins([recent.chemin], 'recent')}
-              >
-                <span class="nom">{recent.nom}</span>
-                <span class="lieu">{lieuCourt(recent.dossier)}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-        <button type="button" class="vider" onclick={() => void recents.vider()}>Vider la liste</button>
-      {/if}
+      <p class="famille">Fichiers</p>
+      <button
+        type="button"
+        class="ligne-recents"
+        onclick={() => {
+          void recents.charger();
+          recentsOuverts = true;
+        }}
+      >
+        <svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" /><path d="M7 4v3.3l2.2 1.4" /></svg>
+        <span>Récents</span>
+        <span class="nombre code">{recents.liste.length}</span>
+      </button>
+      <ArbreDossier
+        {dossier}
+        ouvrirFichier={(chemin) => void ouvrirChemins([chemin], 'dossier')}
+        actuel={onglets.actif.chemin}
+      />
       <p class="famille">Affichage</p>
       <div class="bascules">
         <button
@@ -391,12 +392,6 @@
           Outils
         </button>
       </div>
-      <p class="famille">Dossier</p>
-      <ArbreDossier
-        {dossier}
-        ouvrirFichier={(chemin) => void ouvrirChemins([chemin], 'dossier')}
-        actuel={onglets.actif.chemin}
-      />
     {/if}
   {/snippet}
   {#snippet contenu(page, outils)}
@@ -412,7 +407,6 @@
         <Editeur
           session={onglets.actif}
           {affichage}
-          basculerPlan={() => void changerAffichage('plan', outils)}
           garderAffichage={() => void garderAffichage(outils)}
           {outils}
           {brancher}
@@ -422,12 +416,24 @@
           decalerOnglet={(pas) => onglets.decaler(pas)}
           deposer={(chemins) => void ouvrirChemins(chemins)}
           ouvrirLien={(lien) => void ouvrirLien(onglets.actif, lien)}
-          bloque={cible !== null || brouillonRetrouve !== null}
+          bloque={cible !== null || brouillonRetrouve !== null || recentsOuverts}
         />
       {/key}
     {/if}
   {/snippet}
 </Fenetre>
+
+{#if recentsOuverts}
+  <DialogueRecents
+    liste={recents.liste}
+    ouvrir={(chemin) => {
+      recentsOuverts = false;
+      void ouvrirChemins([chemin], 'recent');
+    }}
+    vider={() => void recents.vider()}
+    fermer={() => (recentsOuverts = false)}
+  />
+{/if}
 
 {#if brouillonRetrouve !== null}
   <DialogueBrouillon
@@ -470,28 +476,15 @@
     background: var(--ligne);
   }
 
-  .aucun {
-    margin: 0;
-    padding: 6px 20px 0;
-    color: var(--texte-2);
-    font-size: 12px;
-  }
-
-  .recents {
-    display: grid;
-    gap: 2px;
-    margin: 0;
-    padding: 4px 8px 0;
-    list-style: none;
-  }
-
-  /* Le nom en clair, le dossier en petit dessous : deux fichiers de même nom se distinguent. */
-  .recent {
-    display: grid;
+  /* « Récents » : une ligne de menu, avec le nombre de fichiers à droite. */
+  .ligne-recents {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
-    gap: 1px;
-    padding: 6px 12px;
-    border: 1px solid transparent;
+    margin-bottom: 4px;
+    padding: 8px 20px;
+    border: 0;
     background: transparent;
     color: var(--texte);
     font: 500 13px var(--police);
@@ -499,43 +492,23 @@
     cursor: pointer;
   }
 
-  .nom,
-  .lieu {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .ligne-recents:hover,
+  .ligne-recents:focus-visible {
+    background: color-mix(in srgb, var(--cyan) 10%, transparent);
   }
 
-  .lieu {
+  .ligne-recents svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 1.5;
+  }
+
+  .nombre {
+    margin-left: auto;
     color: var(--texte-2);
     font-size: 11px;
-  }
-
-  .recent:hover,
-  .recent:focus-visible {
-    border-color: var(--bleu);
-  }
-
-  .recent:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  .vider {
-    margin: 6px 0 0 20px;
-    padding: 2px 0;
-    border: 0;
-    background: transparent;
-    color: var(--texte-2);
-    font: 500 11px var(--police);
-    letter-spacing: 0.08em;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  .vider:hover,
-  .vider:focus-visible {
-    color: var(--texte);
   }
 
   .bascules {

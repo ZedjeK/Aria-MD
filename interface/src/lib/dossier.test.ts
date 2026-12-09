@@ -4,10 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('aria-interface', () => ({
   messageErreur: (e: unknown) => (e instanceof Error ? e.message : String(e)),
 }));
-vi.mock('./api', () => ({ ouvrirDossier: vi.fn(), listerDossier: vi.fn(), fermerDossier: vi.fn() }));
+vi.mock('./api', () => ({
+  ouvrirDossier: vi.fn(),
+  listerDossier: vi.fn(),
+  fermerDossier: vi.fn(),
+  lireDossiers: vi.fn(),
+  ouvrirDossierRetenu: vi.fn(),
+}));
 
 import type { ContenuDossier, DossierOuvert, Entree } from './api';
-import { fermerDossier, listerDossier, ouvrirDossier } from './api';
+import { fermerDossier, lireDossiers, listerDossier, ouvrirDossier, ouvrirDossierRetenu } from './api';
 import { Dossier } from './dossier.svelte.js';
 
 const RACINE = 'C:\\docs';
@@ -33,6 +39,9 @@ describe('Dossier', () => {
     vi.mocked(ouvrirDossier).mockReset();
     vi.mocked(listerDossier).mockReset();
     vi.mocked(fermerDossier).mockReset();
+    vi.mocked(ouvrirDossierRetenu).mockReset();
+    vi.mocked(lireDossiers).mockReset();
+    vi.mocked(lireDossiers).mockResolvedValue([]);
   });
 
   it('commence sans dossier', () => {
@@ -174,5 +183,31 @@ describe('Dossier', () => {
     const d = new Dossier(vi.fn());
     await d.fermer();
     expect(fermerDossier).not.toHaveBeenCalled();
+  });
+
+  it('relit les derniers dossiers après en avoir ouvert un', async () => {
+    vi.mocked(lireDossiers).mockResolvedValue([{ chemin: RACINE, nom: 'docs' }]);
+    const d = await dossierOuvert();
+    expect(d.retenus).toEqual([{ chemin: RACINE, nom: 'docs' }]);
+  });
+
+  it('rouvre un dossier retenu sans la fenêtre de Windows', async () => {
+    vi.mocked(ouvrirDossierRetenu).mockResolvedValue({ chemin: 'D:\\autre', nom: 'autre', contenu: contenu([]) });
+    const d = new Dossier(vi.fn());
+    await d.ouvrirRetenu('D:\\autre');
+    expect(ouvrirDossierRetenu).toHaveBeenCalledWith('D:\\autre');
+    expect(ouvrirDossier).not.toHaveBeenCalled();
+    expect(d.racine?.nom).toBe('autre');
+  });
+
+  it('garde le dossier d’avant et relit la liste quand le dossier retenu n’existe plus', async () => {
+    const signaler = vi.fn();
+    const d = await dossierOuvert(signaler);
+    vi.mocked(ouvrirDossierRetenu).mockRejectedValue(new Error('autre n’existe plus : il est retiré de la liste'));
+    vi.mocked(lireDossiers).mockResolvedValue([{ chemin: RACINE, nom: 'docs' }]);
+    await d.ouvrirRetenu('D:\\autre');
+    expect(d.racine?.nom).toBe('docs');
+    expect(d.retenus).toEqual([{ chemin: RACINE, nom: 'docs' }]);
+    expect(signaler).toHaveBeenLastCalledWith(expect.stringContaining('n’existe plus'), true);
   });
 });

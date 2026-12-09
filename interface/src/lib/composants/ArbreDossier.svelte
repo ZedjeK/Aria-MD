@@ -16,6 +16,25 @@
   }
 
   let { dossier, ouvrirFichier, actuel }: Props = $props();
+  /** La liste des derniers dossiers est dépliée. */
+  let choix = $state(false);
+
+  async function choisirRetenu(chemin: string) {
+    choix = false;
+    await dossier.ouvrirRetenu(chemin);
+  }
+
+  async function parcourir() {
+    choix = false;
+    await dossier.ouvrir();
+  }
+
+  /** Échap referme la liste sans rien changer. */
+  function toucheChoix(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !choix) return;
+    e.preventDefault();
+    choix = false;
+  }
 
   /** Où se trouve le dossier ouvert, sans son propre nom (il est déjà au-dessus). */
   const emplacement = $derived.by(() => {
@@ -30,16 +49,52 @@
   }
 </script>
 
-{#if dossier.racine === null}
-  <p class="aucun">Aucun dossier ouvert.</p>
-  <button type="button" class="ouvrir" disabled={dossier.occupe} onclick={() => void dossier.ouvrir()}>
-    Ouvrir un dossier
-  </button>
-{:else}
-  <p class="racine" title={dossier.racine.chemin}>
-    <span class="nom">{dossier.racine.nom}</span>
-    <span class="lieu">{emplacement}</span>
-  </p>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="selecteur" onkeydown={toucheChoix}>
+  <div class="rangee">
+    <button
+      type="button"
+      class="choisir"
+      title={dossier.racine?.chemin ?? 'Choisir un dossier'}
+      aria-expanded={choix}
+      disabled={dossier.occupe}
+      onclick={() => (choix = !choix)}
+    >
+      <span class="nom">{dossier.racine?.nom ?? 'Choisir un dossier'}</span>
+      <span class="fleche" aria-hidden="true">▾</span>
+    </button>
+    {#if dossier.racine !== null}
+      <button
+        type="button"
+        class="actualiser"
+        title="Actualiser"
+        aria-label="Actualiser le dossier"
+        disabled={dossier.occupe}
+        onclick={() => void dossier.actualiser()}
+      >
+        ↻
+      </button>
+    {/if}
+  </div>
+  {#if choix}
+    <ul class="retenus">
+      {#each dossier.retenus as retenu (retenu.chemin)}
+        <li>
+          <button type="button" title={retenu.chemin} onclick={() => void choisirRetenu(retenu.chemin)}>
+            <span class="nom">{retenu.nom}</span>
+            <span class="lieu">{lieuCourt(retenu.chemin)}</span>
+          </button>
+        </li>
+      {/each}
+      <li>
+        <button type="button" class="parcourir" onclick={() => void parcourir()}>Parcourir…</button>
+      </li>
+    </ul>
+  {/if}
+</div>
+
+{#if dossier.racine !== null}
+  <p class="emplacement">{emplacement}</p>
   {#if dossier.lignes.length === 0}
     <p class="aucun">Aucun document Markdown ici.</p>
   {:else}
@@ -77,13 +132,9 @@
     </ul>
   {/if}
   <div class="actions">
-    <button type="button" class="lien" disabled={dossier.occupe} onclick={() => void dossier.actualiser()}>
-      Actualiser
+    <button type="button" class="lien" disabled={dossier.occupe} onclick={() => void dossier.fermer()}>
+      Fermer le dossier
     </button>
-    <button type="button" class="lien" disabled={dossier.occupe} onclick={() => void dossier.ouvrir()}>
-      Un autre dossier
-    </button>
-    <button type="button" class="lien" disabled={dossier.occupe} onclick={() => void dossier.fermer()}>Fermer</button>
   </div>
 {/if}
 
@@ -95,34 +146,90 @@
     font-size: 12px;
   }
 
-  .ouvrir {
-    margin: 8px 16px 0;
-    padding: 8px 12px;
+  .selecteur {
+    padding: 4px 16px 0;
+  }
+
+  .rangee {
+    display: flex;
+    gap: 6px;
+  }
+
+  .choisir,
+  .actualiser {
+    height: 30px;
     border: 1px solid var(--ligne);
-    background: transparent;
+    background: var(--fond);
     color: var(--texte);
-    font: 600 12px var(--police);
-    letter-spacing: 0.08em;
+    font: 600 13px var(--police);
     cursor: pointer;
   }
 
-  .ouvrir:hover:not(:disabled),
-  .ouvrir:focus-visible {
+  .choisir {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 10px;
+    text-align: left;
+  }
+
+  .actualiser {
+    flex: none;
+    width: 30px;
+  }
+
+  .choisir:hover:not(:disabled),
+  .choisir:focus-visible,
+  .actualiser:hover:not(:disabled),
+  .actualiser:focus-visible {
     border-color: var(--bleu);
   }
 
-  .ouvrir:disabled {
+  .choisir:disabled,
+  .actualiser:disabled {
     opacity: 0.5;
     cursor: default;
   }
 
-  /* Le nom du dossier ouvert, avec son emplacement en petit dessous. */
-  .racine {
+  .retenus {
+    margin: 4px 0 0;
+    padding: 0;
+    border: 1px solid var(--cyan);
+    background: var(--fond);
+    list-style: none;
+  }
+
+  .retenus button {
     display: grid;
     gap: 1px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--texte);
+    font: 500 13px var(--police);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .retenus button:hover,
+  .retenus button:focus-visible {
+    background: color-mix(in srgb, var(--cyan) 10%, transparent);
+  }
+
+  .retenus .parcourir {
+    border-top: 1px solid var(--ligne);
+    color: var(--cyan);
+  }
+
+  .emplacement {
     margin: 0;
-    padding: 4px 20px 6px;
-    font: 600 13px var(--police);
+    padding: 4px 16px 6px;
+    color: var(--texte-2);
+    font: 500 11px var(--police);
   }
 
   .nom,

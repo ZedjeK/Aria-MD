@@ -44,6 +44,9 @@ const TROP_D_ONGLETS: &str = "trop de documents ouverts : ferme des onglets avan
 /// Le refus d'une demande sur un dossier alors qu'aucun n'est ouvert.
 const AUCUN_DOSSIER: &str = "aucun dossier n'est ouvert : passe par « Ouvrir un dossier »";
 
+/// Le refus d'un dossier qui n'est pas dans la liste des dossiers déjà ouverts.
+const NON_RETENU: &str = "ce dossier n'a pas été ouvert avant : passe par « Parcourir »";
+
 /// Le refus d'ouvrir autre chose qu'un document Markdown depuis l'arborescence.
 const PAS_MARKDOWN: &str = "l'arborescence n'ouvre que des documents Markdown (.md ou .markdown)";
 
@@ -167,6 +170,17 @@ pub struct RecentAffiche {
     nom: String,
     /// Le dossier qui le contient, pour distinguer deux fichiers de même nom.
     dossier: String,
+    /// La dernière ouverture ou le dernier enregistrement, `AAAA-MM-JJ HH:MM:SS` ; vide pour un fichier noté avant.
+    date: String,
+}
+
+/// Un dossier déjà ouvert dans l'arborescence, tel que l'interface le propose.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DossierRetenu {
+    /// Le chemin complet, qui sert à le rouvrir : Rust vérifie qu'il figure dans la liste.
+    chemin: String,
+    nom: String,
 }
 
 /// Un dossier ouvert, tel que l'interface l'affiche : son nom, et ce qu'il contient au premier niveau.
@@ -223,7 +237,7 @@ async fn noter_recent(dossier: &Dossier, chemin: &Path) {
     let dossier = dossier.clone();
     let chemin = chemin.to_path_buf();
     let _ = tauri::async_runtime::spawn_blocking(move || {
-        if let Err(e) = recents::noter(&dossier, &chemin) {
+        if let Err(e) = recents::noter(&dossier, recents::FICHIERS, &chemin) {
             journal::consigner(&dossier, "document", &format!("récents non mis à jour : {e}"));
         }
     })
@@ -285,6 +299,21 @@ pub async fn ouvrir_document(
     ouvrir_chemin(&etat.dossier, &courant, id, chemin).await
 }
 
+/// Fait de ce dossier celui de l'arborescence : le liste, le retient pour la prochaine fois, et le consigne au journal.
+/// Le chemin doit déjà être permis (choisi à l'instant, ou présent dans la liste des dossiers retenus).
+fn montrer_dossier(dossier: &Dossier, courant: &Courant, racine: PathBuf) -> Result<DossierOuvert, String> {
+    let contenu = arbre::lister(&racine).map_err(|e| e.to_string())?;
+    let nom = nom_de(&racine);
+    journal::consigner(dossier, "document", &format!("dossier ouvert : {nom}"));
+    // Un échec de la liste n'empêche pas d'ouvrir le dossier : il est seulement consigné.
+    if let Err(e) = recents::noter(dossier, recents::DOSSIERS, &racine) {
+        journal::consigner(dossier, "document", &format!("dossiers non retenus : {e}"));
+    }
+    let chemin = racine.display().to_string();
+    courant.fixer_racine(Some(racine));
+    Ok(DossierOuvert { chemin, nom, contenu })
+}
+
 /// La fenêtre « Choisir un dossier » de Windows : le dossier choisi devient celui de l'arborescence. `None` si
 /// l'utilisateur annule (l'arborescence d'avant reste alors en place).
 #[tauri::command(async)]
@@ -296,13 +325,43 @@ pub fn ouvrir_dossier(
     let Some(choisi) = fichiers::choisir_dossier(app, Some("Ouvrir un dossier".to_owned()))? else {
         return Ok(None);
     };
-    let racine = PathBuf::from(choisi);
-    let contenu = arbre::lister(&racine).map_err(|e| e.to_string())?;
-    let nom = nom_de(&racine);
-    journal::consigner(&etat.dossier, "document", &format!("dossier ouvert : {nom}"));
-    let chemin = racine.display().to_string();
-    courant.fixer_racine(Some(racine));
-    Ok(Some(DossierOuvert { chemin, nom, contenu }))
+    montrer_dossier(&etat.dossier, &courant, PathBuf::from(choisi)).map(Some)
+}
+
+/// Les derniers dossiers ouverts dans l'arborescence, du plus récent au plus ancien.
+#[tauri::command(async)]
+pub fn lire_dossiers(etat: State<'_, Etat>) -> Result<Vec<DossierRetenu>, String> {
+    let liste = recents::lire(&etat.dossier, recents::DOSSIERS).map_err(|e| e.to_string())?;
+    Ok(liste
+        .into_iter()
+        .map(|retenu| DossierRetenu {
+            nom: nom_de(Path::new(&retenu.chemin)),
+            chemin: retenu.chemin,
+        })
+        .collect())
+}
+
+/// Rouvre un dossier de la liste, sans repasser par la fenêtre de Windows : l'utilisateur l'a déjà désigné, mais
+/// seulement s'il y figure. Un dossier qui n'existe plus est retiré de la liste.
+#[tauri::command(async)]
+pub fn ouvrir_dossier_retenu(
+    etat: State<'_, Etat>,
+    courant: State<'_, Courant>,
+    chemin: PathBuf,
+) -> Result<DossierOuvert, String> {
+    let connu = recents::contient(&etat.dossier, recents::DOSSIERS, &chemin).map_err(|e| e.to_string())?;
+    if !connu {
+        return Err(NON_RETENU.to_owned());
+    }
+    if !chemin.is_dir() {
+        // Si le retrait échoue, le dossier restera dans la liste : il sera retenté à la prochaine tentative.
+        let _ = recents::retirer(&etat.dossier, recents::DOSSIERS, &chemin);
+        return Err(format!(
+            "{} n'existe plus : il est retiré de la liste",
+            nom_de(&chemin)
+        ));
+    }
+    montrer_dossier(&etat.dossier, &courant, chemin)
 }
 
 /// Ce que contient un dossier de l'arborescence : sous-dossiers et documents Markdown. Rust refuse tout ce qui n'est
@@ -425,18 +484,23 @@ pub fn fermer_dossier(courant: State<'_, Courant>) {
 #[tauri::command]
 pub async fn lire_recents(etat: State<'_, Etat>) -> Result<Vec<RecentAffiche>, String> {
     let dossier = etat.dossier.clone();
-    let liste =
-        tauri::async_runtime::spawn_blocking(move || recents::lire(&dossier).map_err(|e| e.to_string()))
-            .await
-            .map_err(|e| format!("lecture des récents interrompue : {e}"))??;
+    let liste = tauri::async_runtime::spawn_blocking(move || {
+        recents::lire(&dossier, recents::FICHIERS).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("lecture des récents interrompue : {e}"))??;
     Ok(liste
-        .iter()
-        .map(|chemin| RecentAffiche {
-            chemin: chemin.display().to_string(),
-            nom: nom_de(chemin),
-            dossier: chemin
-                .parent()
-                .map_or_else(String::new, |p| p.display().to_string()),
+        .into_iter()
+        .map(|recent| {
+            let chemin = Path::new(&recent.chemin);
+            RecentAffiche {
+                nom: nom_de(chemin),
+                dossier: chemin
+                    .parent()
+                    .map_or_else(String::new, |p| p.display().to_string()),
+                chemin: recent.chemin,
+                date: recent.date,
+            }
         })
         .collect())
 }
@@ -453,7 +517,7 @@ pub async fn ouvrir_recent(
     let dossier = etat.dossier.clone();
     let a_verifier = chemin.clone();
     let connu = tauri::async_runtime::spawn_blocking(move || {
-        recents::contient(&dossier, &a_verifier).map_err(|e| e.to_string())
+        recents::contient(&dossier, recents::FICHIERS, &a_verifier).map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| format!("lecture des récents interrompue : {e}"))??;
@@ -470,7 +534,7 @@ pub async fn ouvrir_recent(
                     return false;
                 }
                 // Si le retrait échoue, le fichier restera dans la liste : il sera retenté à la prochaine tentative.
-                let _ = recents::retirer(&dossier, &chemin);
+                let _ = recents::retirer(&dossier, recents::FICHIERS, &chemin);
                 true
             })
             .await
@@ -488,9 +552,11 @@ pub async fn ouvrir_recent(
 #[tauri::command]
 pub async fn vider_recents(etat: State<'_, Etat>) -> Result<(), String> {
     let dossier = etat.dossier.clone();
-    tauri::async_runtime::spawn_blocking(move || recents::vider(&dossier).map_err(|e| e.to_string()))
-        .await
-        .map_err(|e| format!("effacement des récents interrompu : {e}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        recents::vider(&dossier, recents::FICHIERS).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("effacement des récents interrompu : {e}"))?
 }
 
 /// Enregistre le texte dans le document de l'onglet `id`, après en avoir copié l'ancien contenu dans `sauvegardes\`.
@@ -504,14 +570,17 @@ pub async fn enregistrer_document(
     let Some(ouvert) = courant.ouvert(id) else {
         return Err("aucun document ouvert : utilise « Enregistrer sous »".to_owned());
     };
-    ecrire(
+    let chemin = ouvert.chemin.clone();
+    let enregistre = ecrire(
         &etat.dossier,
         ouvert.chemin,
         contenu,
         ouvert.fins_de_ligne,
         ouvert.bom,
     )
-    .await
+    .await?;
+    noter_recent(&etat.dossier, &chemin).await;
+    Ok(enregistre)
 }
 
 /// Enregistre le texte à l'endroit choisi dans « Enregistrer sous » et en fait le document de l'onglet `id`.

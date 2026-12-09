@@ -3,7 +3,7 @@
   document et son aperçu, en trois vues (Code, Aperçu, Double), avec ses actions, et à droite le Plan (les titres du
   document, cliquables), repliable. La page remplit la fenêtre, en largeur et en hauteur. Le fichier lui-même est géré
   côté Rust (boîtes « Ouvrir » et « Enregistrer sous », copie avant remplacement) : ici, seulement le texte. Le Plan et
-  la barre d'outils se replient depuis le menu latéral (et le Plan aussi par son bouton), sans perdre les raccourcis clavier. Un seul
+  la barre d'outils se replient depuis le menu latéral, sans perdre les raccourcis clavier. Un seul
   bouton orange : « Enregistrer », sur le panneau accentué.
 -->
 <script lang="ts">
@@ -57,14 +57,13 @@
   import Apercu from '../lib/composants/Apercu.svelte';
   import BarreOutils from '../lib/composants/BarreOutils.svelte';
   import BarreRecherche from '../lib/composants/BarreRecherche.svelte';
+  import MenuExport from '../lib/composants/MenuExport.svelte';
   import PanneauPlan from '../lib/composants/PanneauPlan.svelte';
 
   interface Props {
     session: Session;
     /** Ce qui est replié autour du texte (Plan, raccourcis) : le menu latéral le règle. */
     affichage: Affichage;
-    /** Le bouton du Plan : l'appli replie ou rouvre, et garde le choix. */
-    basculerPlan: () => void;
     /** La largeur du Plan vient d'être réglée : l'appli la garde dans les réglages. */
     garderAffichage: () => void;
     outils: Outils;
@@ -88,7 +87,6 @@
   let {
     session,
     affichage,
-    basculerPlan,
     garderAffichage,
     outils,
     brancher,
@@ -195,6 +193,9 @@
   /** La barre Chercher / Remplacer de cet onglet. */
   let recherche = $state<EtatRecherche>(rechercheVide());
   let champRecherche = $state<HTMLInputElement | null>(null);
+  /** Hauteurs mesurées de l'en-tête et de la fenêtre de recherche, qui le recouvre et déborde un peu sur le texte. */
+  let hauteurEntete = $state(0);
+  let hauteurRecherche = $state(0);
   /** La copie du texte, derrière la zone, où les résultats sont surlignés. */
   let reflet = $state<HTMLDivElement | null>(null);
   /** La largeur utile de la zone, tenue à jour par le navigateur : son seul rôle est de relancer la mesure de la barre de défilement. */
@@ -234,6 +235,10 @@
   // barre : les résultats sont donc surlignés sur une copie du texte posée derrière la zone, de même police et de même largeur.
   const surligne = $derived(recherche.ouverte && recherche.requete !== '' && resultats.plages.length > 0);
   const segments = $derived(surligne ? decouper(session.contenu, resultats.plages) : []);
+  /** Ce que la fenêtre de recherche cache du texte : la zone s'en écarte d'autant, pour qu'aucun résultat ne reste dessous. */
+  const degagement = $derived(
+    recherche.ouverte && vue !== 'apercu' ? Math.max(0, hauteurRecherche - hauteurEntete - 10) : 0,
+  );
   /** La largeur de la barre de défilement de la zone : la copie la réserve, pour que les lignes passent à la ligne au même endroit. */
   let barreDeDefilement = $state(0);
 
@@ -327,7 +332,7 @@
   function montrer(plage: Plage) {
     if (!zone) return;
     zone.setSelectionRange(plage.debut, plage.fin);
-    defilerVersPosition(zone, plage.debut);
+    defilerVersPosition(zone, plage.debut, degagement + 12);
     suivreCurseur();
   }
 
@@ -529,25 +534,24 @@
       style:--largeur-plan={affichage.largeurPlan === null ? undefined : `${affichage.largeurPlan}px`}
     >
       <Panneau {titre} accentue>
-        <div class="entete-vues">
+        <div class="corps">
+        <div class="entete-vues" bind:offsetHeight={hauteurEntete}>
           <SousOnglets onglets={vues} bind:actif={vue} />
           <div class="gestes-entete">
             <Bouton genre="discret" petit onclick={() => ouvrirRecherche(false)}>Chercher</Bouton>
-            <Bouton genre="discret" petit onclick={() => void exporterEnHtml()}>Exporter HTML</Bouton>
-            <Bouton genre="discret" petit onclick={exporterEnPdf}>Exporter PDF</Bouton>
-            <Bouton genre="discret" petit onclick={basculerPlan}>
-              {affichage.plan ? 'Masquer le plan' : 'Afficher le plan'}
-            </Bouton>
+            <MenuExport html={() => void exporterEnHtml()} pdf={exporterEnPdf} />
           </div>
         </div>
 
         {#if recherche.ouverte}
+          <div class="flottant" bind:offsetHeight={hauteurRecherche}>
           <BarreRecherche
             bind:etat={recherche}
             bind:champ={champRecherche}
             libelle={libelleRecherche}
             desactive={session.occupe || vue === 'apercu'}
-            avecResultats={resultats.plages.length > 0}
+            total={resultats.plages.length}
+            tronque={resultats.tronque}
             suivant={() => allerAuResultat(1)}
             precedent={() => allerAuResultat(-1)}
             remplacer={remplacerCourant}
@@ -555,11 +559,12 @@
             fermer={fermerRecherche}
             surSaisie={chercherEnTapant}
           />
+          </div>
         {/if}
 
         <div class="cadre-vues">
           <div class="vues" data-vue={vue}>
-            <div class="cadre-code" class:cache={vue === 'apercu'}>
+            <div class="cadre-code" class:cache={vue === 'apercu'} style:--degagement={`${degagement}px`}>
               {#if surligne}
                 <div class="reflet code" aria-hidden="true" bind:this={reflet} style:--barre={`${barreDeDefilement}px`}>{#each segments as segment, i (i)}{#if segment.index === -1}{segment.texte}{:else}<mark class:courante={segment.index === resultatCourant}>{segment.texte}</mark>{/if}{/each}</div>
               {/if}
@@ -586,6 +591,8 @@
               <Apercu {blocs} {ouvrirLien} />
             </div>
           </div>
+        </div>
+
         </div>
 
         <p id="aide-tab" class="hors-ecran">Tab indente. Échap puis Tab pour quitter la zone de texte.</p>
@@ -765,6 +772,23 @@
     margin-bottom: 10px;
   }
 
+  /* L'en-tête et les vues : la fenêtre de recherche se pose par-dessus, en haut à droite. */
+  .corps {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .flottant {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    width: min(470px, 100%);
+  }
+
   .gestes-entete {
     display: flex;
     flex-wrap: wrap;
@@ -816,7 +840,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    padding: 12px 14px;
+    padding: calc(12px + var(--degagement, 0px)) 14px 12px;
     border: 1px solid var(--ligne);
     background: var(--fond);
     color: var(--texte);
@@ -841,7 +865,7 @@
     position: absolute;
     inset: 0;
     z-index: 0;
-    padding: 12px calc(14px + var(--barre, 0px)) 12px 14px;
+    padding: calc(12px + var(--degagement, 0px)) calc(14px + var(--barre, 0px)) 12px 14px;
     overflow: hidden;
     border: 1px solid transparent;
     color: transparent;

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { SANS_TITRE, brouillonUtile, dernierDossier, detailDocument, estModifie, libelleFins, lieuCourt, nomAffiche, nombreDeLignes, origineBrouillon, tonDocument, nombreDeMots } from './documents';
+import {
+  SANS_TITRE,
+  brouillonUtile,
+  dernierDossier,
+  detailDocument,
+  estModifie,
+  libelleFins,
+  lieuCourt,
+  nomAffiche,
+  nombreDeLignes,
+  origineBrouillon,
+  tonDocument,
+  nombreDeMots,
+  quandRecent,
+} from './documents';
 
 describe('documents', () => {
   it('affiche « Sans titre » pour un document sans fichier', () => {
@@ -95,5 +109,30 @@ describe('lieu d’un fichier récent', () => {
 
   it('comprend aussi les barres obliques', () => {
     expect(lieuCourt('D:/travail/clients/acme')).toBe('…\\clients\\acme');
+  });
+});
+
+describe('quandRecent', () => {
+  const maintenant = new Date(2026, 11, 9, 22, 0);
+
+  it('dit « aujourd’hui » et « hier »', () => {
+    expect(quandRecent('2026-12-09 14:32:10', maintenant)).toBe("aujourd'hui 14:32");
+    expect(quandRecent('2026-12-08 23:59:59', maintenant)).toBe('hier 23:59');
+  });
+
+  it('donne le jour et le mois dans l’année, l’année en plus sinon', () => {
+    expect(quandRecent('2026-12-07 17:48:00', maintenant)).toBe('7 déc. 17:48');
+    expect(quandRecent('2026-01-02 08:00:00', maintenant)).toBe('2 janv. 08:00');
+    expect(quandRecent('2025-12-31 08:00:00', maintenant)).toBe('31 déc. 2025');
+  });
+
+  it('compte les jours du calendrier, pas des tranches de 24 heures', () => {
+    expect(quandRecent('2026-12-08 00:01:00', new Date(2026, 11, 9, 0, 5))).toBe('hier 00:01');
+  });
+
+  it('ne dit rien d’une date absente ou illisible', () => {
+    expect(quandRecent('', maintenant)).toBe('');
+    expect(quandRecent('hier', maintenant)).toBe('');
+    expect(quandRecent('2026-13-01 10:00:00', maintenant)).toBe('');
   });
 });

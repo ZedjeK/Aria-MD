@@ -78,3 +78,24 @@ export function tonDocument(nom: string | null, modifie: boolean): Ton {
   if (modifie) return 'attention';
   return nom === null ? 'repos' : 'actif';
 }
+
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+/**
+ * La date d'un fichier récent (« AAAA-MM-JJ HH:MM:SS »), comme on la dit : « aujourd'hui 14:32 », « hier 09:00 »,
+ * « 7 déc. 17:48 », et l'année en plus quand ce n'est pas la nôtre. Vide si la date manque ou n'est pas lisible.
+ */
+export function quandRecent(date: string, maintenant: Date): string {
+  const lu = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(date);
+  const [, annee, mois, jour, heure] = lu ?? [];
+  if (annee === undefined || mois === undefined || jour === undefined || heure === undefined) return '';
+  const nom = MOIS[Number(mois) - 1];
+  if (nom === undefined) return '';
+  const jourDit = new Date(Number(annee), Number(mois) - 1, Number(jour));
+  const aujourdhui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
+  const ecart = Math.round((aujourdhui.getTime() - jourDit.getTime()) / 86_400_000);
+  if (ecart === 0) return `aujourd'hui ${heure}`;
+  if (ecart === 1) return `hier ${heure}`;
+  if (Number(annee) === maintenant.getFullYear()) return `${Number(jour)} ${nom} ${heure}`;
+  return `${Number(jour)} ${nom} ${annee}`;
+}

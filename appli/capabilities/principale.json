@@ -20,6 +20,8 @@
     "allow-fermer-dossier",
     "allow-resoudre-lien",
     "allow-ouvrir-lien",
-    "allow-exporter-html"
+    "allow-exporter-html",
+    "allow-lire-dossiers",
+    "allow-ouvrir-dossier-retenu"
   ]
 }

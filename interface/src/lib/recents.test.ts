@@ -9,8 +9,8 @@ vi.mock('./api', () => ({ lireRecents: vi.fn(), viderRecents: vi.fn() }));
 import { lireRecents, viderRecents } from './api';
 import { Recents } from './recents.svelte.js';
 
-const notes = { chemin: 'C:\\docs\\notes.md', nom: 'notes.md', dossier: 'C:\\docs' };
-const guide = { chemin: 'C:\\docs\\guide.md', nom: 'guide.md', dossier: 'C:\\docs' };
+const notes = { chemin: 'C:\\docs\\notes.md', nom: 'notes.md', dossier: 'C:\\docs', date: '2026-12-09 10:00:00' };
+const guide = { chemin: 'C:\\docs\\guide.md', nom: 'guide.md', dossier: 'C:\\docs', date: '2026-12-09 10:00:00' };
 
 describe('Recents', () => {
   beforeEach(() => {

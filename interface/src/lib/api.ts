@@ -74,6 +74,8 @@ export interface RecentAffiche {
   nom: string;
   /** Le dossier qui le contient, pour distinguer deux fichiers de même nom. */
   dossier: string;
+  /** La dernière ouverture ou le dernier enregistrement, « AAAA-MM-JJ HH:MM:SS » ; vide pour un fichier noté avant. */
+  date: string;
 }
 
 /** Les derniers fichiers ouverts ou enregistrés, du plus récent au plus ancien. */
@@ -141,6 +143,19 @@ export const ouvrirLien = (id: number, idCible: number, lien: string): Promise<D
  */
 export const exporterHtml = (chemin: string, page: string): Promise<Enregistre> =>
   invoke<Enregistre>('exporter_html', { chemin, page });
+
+/** Un dossier déjà ouvert dans l'arborescence. Le chemin sert à le rouvrir : Rust vérifie qu'il figure dans sa liste. */
+export interface DossierRetenu {
+  chemin: string;
+  nom: string;
+}
+
+/** Les derniers dossiers ouverts, du plus récent au plus ancien. */
+export const lireDossiers = (): Promise<DossierRetenu[]> => invoke<DossierRetenu[]>('lire_dossiers');
+
+/** Rouvre un dossier de la liste sans repasser par la fenêtre de Windows ; un dossier qui n'existe plus en est retiré. */
+export const ouvrirDossierRetenu = (chemin: string): Promise<DossierOuvert> =>
+  invoke<DossierOuvert>('ouvrir_dossier_retenu', { chemin });
 
 /** La fenêtre voulait se fermer avec des modifications non enregistrées : Rust l'a retenue. */
 export const ecouterFermeture = (rappel: () => void): Promise<UnlistenFn> =>
