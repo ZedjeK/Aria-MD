@@ -1,6 +1,6 @@
 <!--
-  Le dialogue « Enregistrer les modifications ? », posé sur la page quand on ouvre un autre document, qu'on en
-  commence un nouveau ou qu'on ferme la fenêtre alors que le texte a des modifications non enregistrées.
+  Le dialogue « Enregistrer les modifications ? », posé sur la page quand on ferme un onglet, ou la fenêtre, alors que le
+  texte d'un onglet a des modifications non enregistrées. À la fermeture de la fenêtre, il revient pour chaque onglet modifié.
 -->
 <script lang="ts">
   import { ASavoir, Bouton, Dialogue, Panneau } from 'aria-interface';
@@ -18,7 +18,7 @@
 </script>
 
 <Dialogue titre="Enregistrer les modifications ?" fermer={() => !occupe && annuler()}>
-  <ASavoir>Rien n'est écrit tant que tu n'as pas choisi. « Annuler » te laisse sur le document.</ASavoir>
+  <ASavoir>Rien n'est écrit tant que tu n'as pas choisi. « Annuler » te laisse sur le document, et rien ne se ferme.</ASavoir>
 
   <Panneau titre="Modifications non enregistrées" accentue>
     <p>

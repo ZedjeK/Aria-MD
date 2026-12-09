@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SANS_TITRE, brouillonUtile, detailDocument, estModifie, libelleFins, nomAffiche, nombreDeLignes, origineBrouillon, tonDocument, nombreDeMots } from './documents';
+import { SANS_TITRE, brouillonUtile, dernierDossier, detailDocument, estModifie, libelleFins, lieuCourt, nomAffiche, nombreDeLignes, origineBrouillon, tonDocument, nombreDeMots } from './documents';
 
 describe('documents', () => {
   it('affiche « Sans titre » pour un document sans fichier', () => {
@@ -64,5 +64,36 @@ describe('nombre de mots', () => {
   it('compte les mots et pas la mise en forme', () => {
     expect(nombreDeMots('')).toBe(0);
     expect(nombreDeMots('# Titre\n\n- [ ] l’appli **peut-être** 2.5')).toBe(4);
+  });
+});
+
+describe('dernier dossier d’un chemin', () => {
+  it('donne le dossier qui contient le fichier', () => {
+    expect(dernierDossier('D:\\Travail\\README.md')).toBe('Travail');
+    expect(dernierDossier('C:\\Users\\utilisateur\\Notes\\idees.md')).toBe('Notes');
+    expect(dernierDossier('/home/utilisateur/notes.md')).toBe('utilisateur');
+  });
+
+  it('donne la lettre du lecteur pour un fichier à la racine, et rien sans dossier', () => {
+    expect(dernierDossier('C:\\a.md')).toBe('C:');
+    expect(dernierDossier('a.md')).toBe('');
+    expect(dernierDossier('')).toBe('');
+  });
+});
+
+describe('lieu d’un fichier récent', () => {
+  it('raccourcit le dossier à ses deux derniers niveaux', () => {
+    expect(lieuCourt('C:\\Users\\utilisateur\\Documents\\Projets')).toBe('…\\Documents\\Projets');
+    expect(lieuCourt('C:\\Users\\utilisateur')).toBe('…\\Users\\utilisateur');
+  });
+
+  it('garde tel quel un dossier court', () => {
+    expect(lieuCourt('C:\\Notes')).toBe('C:\\Notes');
+    expect(lieuCourt('C:\\')).toBe('C:\\');
+    expect(lieuCourt('')).toBe('');
+  });
+
+  it('comprend aussi les barres obliques', () => {
+    expect(lieuCourt('D:/travail/clients/acme')).toBe('…\\clients\\acme');
   });
 });

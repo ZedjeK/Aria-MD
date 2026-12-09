@@ -3,6 +3,24 @@
 Un bloc par version, le plus récent en haut. Les notes complètes d'une version
 sont dans `docs/releases/`.
 
+## Non publié
+
+### Ajouté
+
+- Le menu latéral a une option « Affichage » : deux boutons, Plan et Outils, qui se colorient quand ils sont actifs, pour replier le Plan et la barre d’outils de mise en forme et laisser toute la place au texte. Le choix est gardé d’un lancement à l’autre.
+- Le Plan s’élargit ou se rétrécit à la souris (poignée entre le texte et lui) ou au clavier (flèches gauche et droite, Maj pour de grands pas) ; un double-clic lui rend sa largeur d’origine. La largeur est gardée d’un lancement à l’autre.
+- Trois boutons « Niveau » (1, 2, 3) dans le Plan replient d’un geste tous les titres pour ne montrer que ceux jusqu’à ce niveau ; celui qui correspond aux replis en cours est allumé. Les raccourcis clavier (Ctrl+B…) marchent barre repliée.
+- Les dix derniers fichiers ouverts ou enregistrés sous un nom sont listés dans le menu latéral (« Récents ») : un clic les rouvre, avec la même question qu’avant sur les modifications en cours. Un fichier qui n’existe plus en est retiré ; « Vider la liste » l’efface. La liste est gardée dans `recents.json`, dans le dossier de données.
+- Plusieurs documents s’ouvrent en même temps, dans des onglets : un fichier s’ouvre dans un onglet (« Ouvrir » en accepte plusieurs, le dépôt et l’Explorateur aussi), un fichier déjà ouvert redonne la main à son onglet, et un document neuf et vide reçoit le premier fichier. Un point signale les modifications non enregistrées ; fermer un onglet modifié demande quoi en faire ; à la fermeture de la fenêtre, la question revient pour chaque onglet modifié. Chaque onglet retrouve sa vue, son Plan, son défilement et sa sélection. Raccourcis : Ctrl+N (nouvel onglet), Ctrl+W (fermer), Ctrl+Tab et Ctrl+Maj+Tab ou Ctrl+PageSuivante et Ctrl+PagePrécédente (changer d’onglet) ; vingt onglets au plus.
+- Un dossier s’ouvre en arborescence (menu latéral, section « Dossier », bouton « Ouvrir un dossier ») : les sous-dossiers se déplient un à un, les documents Markdown (`.md`, `.markdown`) s’ouvrent dans un onglet, et celui de l’onglet affiché est repéré dans l’arbre. « Actualiser » relit le dossier, « Fermer » le quitte sans toucher aux onglets. Les éléments cachés, `node_modules` et les liens (symboliques ou jonctions) ne sont pas montrés ; mille éléments au plus par dossier. Le dossier n’est pas rouvert au lancement suivant.
+- Chercher et remplacer dans le texte : Ctrl+F ouvre une barre au-dessus du texte (bouton « Chercher » aussi), Ctrl+H l’ouvre avec le champ « Remplacer par ». Les résultats sont surlignés dans le texte, celui en cours en orange, avec le compte (« 3 sur 12 »). Entrée ou F3 va au suivant, Maj+Entrée ou Maj+F3 au précédent, Échap ferme. La recherche est littérale (un point ou une parenthèse ne sont pas des motifs), ignore la casse sauf si « Aa » est allumé, et ne trouve que des mots entiers si « Mot » l’est. « Remplacer » change le résultat en cours puis passe au suivant, « Tout remplacer » les change tous d’un coup (un seul Ctrl+Z les défait ; refusé au-delà de 100 000 résultats). Chaque onglet garde sa recherche.
+- Dans l’aperçu, un lien relatif vers un autre document Markdown (`[voir](autre.md)`, `[guide](docs/guide.md#debut)`) s’ouvre d’un clic dans un onglet ; un document déjà ouvert redonne la main à son onglet. Le lien part du dossier du document, qui doit donc avoir un fichier (enregistre d’abord un document neuf). Il ne peut pas sortir du dossier du document, ni du dossier ouvert dans « Dossier » si le document y est : `../` n’est suivi que jusque-là. Les adresses du web, les chemins absolus ou réseau, les liens (symboliques ou jonctions) et tout ce qui n’est pas du Markdown sont refusés avec un message. La section après `#` est ignorée.
+- Export en HTML et en PDF, par deux boutons (« Exporter HTML », « Exporter PDF ») au-dessus du texte. « Exporter HTML » écrit une page autonome dans le fichier `.html` ou `.htm` choisi : un seul fichier, avec son style (clair, sombre si le système le demande, clair à l’impression) et le code coloré, sans script, sans image ni connexion ; un lien vers un autre document Markdown mène à sa page `.html`, une image est remplacée par son texte alternatif. L’export ne s’écrit jamais dans un document `.md` ; un fichier qu’il remplace est d’abord copié dans les sauvegardes. « Exporter PDF » (ou Ctrl+P) ouvre la fenêtre d’impression de Windows avec le seul document, sur fond clair : « Enregistrer au format PDF » y fait le fichier.
+
+### Modifié
+
+- Le brouillon n’est plus unique : chaque onglet modifié a le sien (`sauvegardes\brouillon\<numéro>.json`, cinquante au plus). Après un arrêt, ils sont proposés un par un au lancement. Le brouillon unique des versions précédentes (`brouillon.json`) est lu et proposé comme les autres : rien n’est perdu à la mise à jour.
+
 ## 0.2.1 - 2026-12-08
 
 ### Modifié

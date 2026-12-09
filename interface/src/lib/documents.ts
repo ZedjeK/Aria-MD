@@ -2,6 +2,12 @@
 import type { Ton } from 'aria-interface';
 import type { FinsDeLigne } from './api';
 
+/** Les sortes de fichiers des fenêtres de Windows ; la première extension est celle ajoutée à l'enregistrement. */
+export const FILTRES = [
+  { nom: 'Markdown', extensions: ['md', 'markdown'] },
+  { nom: 'Texte', extensions: ['txt'] },
+];
+
 /** Le nom d'un document qui n'a pas encore de fichier. */
 export const SANS_TITRE = 'Sans titre';
 
@@ -52,6 +58,19 @@ export function libelleFins(fins: FinsDeLigne): string {
 export function detailDocument(nom: string | null, modifie: boolean): string {
   if (nom === null && !modifie) return 'aucun';
   return modifie ? `${nomAffiche(nom)} · modifié` : nomAffiche(nom);
+}
+
+/** Le dernier dossier d'un chemin : « Travail » pour « D:\Travail\README.md ». Vide si le chemin n'en a pas. */
+export function dernierDossier(chemin: string): string {
+  const niveaux = chemin.split(/[\\/]+/).filter((niveau) => niveau !== '');
+  return niveaux.length >= 2 ? (niveaux[niveaux.length - 2] ?? '') : '';
+}
+
+/** Le dossier d'un fichier récent, pour le menu étroit : ses deux derniers niveaux, précédés de « … » s'il y en a plus. */
+export function lieuCourt(dossier: string): string {
+  const niveaux = dossier.split(/[\\/]+/).filter((niveau) => niveau !== '');
+  if (niveaux.length <= 2) return dossier;
+  return `…\\${niveaux.slice(-2).join('\\')}`;
 }
 
 /** La couleur de la pastille « Document » : à regarder s'il y a des modifications, active si un fichier est ouvert. */

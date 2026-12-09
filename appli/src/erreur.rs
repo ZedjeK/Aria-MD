@@ -28,6 +28,34 @@ pub enum Erreur {
     /// Un texte trop gros pour être gardé en brouillon : le brouillon précédent reste en place.
     #[error("le texte fait {taille} octets : au-delà de {max} octets, il n'est pas gardé en brouillon")]
     BrouillonTropGros { taille: u64, max: u64 },
+
+    /// Trop de brouillons déjà gardés : un onglet de plus n'aurait pas le sien.
+    #[error("{max} brouillons sont déjà gardés : ferme des onglets avant d'en ouvrir d'autres")]
+    TropDeBrouillons { max: usize },
+
+    /// Un chemin demandé qui n'est pas dans le dossier que l'utilisateur a ouvert.
+    #[error("{0} n'est pas dans le dossier ouvert")]
+    HorsDuDossier(PathBuf),
+
+    /// Un lien (symbolique ou jonction) rencontré sur le chemin : l'arborescence ne les suit pas.
+    #[error("{0} est un lien : l'arborescence ne suit pas les liens")]
+    LienRefuse(PathBuf),
+
+    /// L'adresse d'un lien de document qui n'est pas un chemin relatif acceptable.
+    #[error("« {0} » n'est pas un lien vers un document voisin : seuls les chemins relatifs sont suivis")]
+    LienIllisible(String),
+
+    /// Un export qui ne s'écrirait pas dans un fichier HTML : jamais par-dessus un document.
+    #[error("{0} n'est pas un fichier .html ou .htm : l'export ne s'écrit que dans une page HTML")]
+    ExportPasHtml(PathBuf),
+
+    /// Une page exportée plus grosse que ce que l'appli écrit.
+    #[error("la page exportée fait {taille} octets : l'appli n'écrit pas plus de {max} octets")]
+    ExportTropGros { taille: u64, max: u64 },
+
+    /// Un lien de document qui ne mène pas à un fichier Markdown.
+    #[error("{0} n'est pas un document Markdown (.md ou .markdown)")]
+    PasMarkdown(PathBuf),
 }
 
 impl Erreur {

@@ -6,7 +6,16 @@
   l'éditeur.
 -->
 <script lang="ts">
-  import { aDesSousTitres, cleDeTitre, clesRepliables, indicesVisibles, numeros as numerosDe, type Titre } from '../plan';
+  import {
+    aDesSousTitres,
+    cleDeTitre,
+    clesJusquAuNiveau,
+    clesRepliables,
+    indicesVisibles,
+    niveauMontre,
+    numeros as numerosDe,
+    type Titre,
+  } from '../plan';
   import { Bouton } from 'aria-interface';
 
   interface Props {
@@ -35,6 +44,13 @@
   /** Le titre du plan qui contient le curseur : lui-même s'il est visible, sinon le plus proche titre visible au-dessus. */
   const marque = $derived(visibles.filter((i) => i <= courant).pop() ?? -1);
 
+  /** Les niveaux proposés d'un geste : le plan se replie pour ne montrer que les titres jusque-là. */
+  const NIVEAUX = [1, 2, 3];
+
+  function jusquAuNiveau(niveau: number) {
+    replies = new Set(clesJusquAuNiveau(titres, niveau));
+  }
+
   function basculer(indice: number) {
     const cle = cleDeTitre(titres, indice);
     const suite = new Set(replies);
@@ -56,6 +72,22 @@
         </Bouton>
         <Bouton genre="discret" petit desactive={enRecherche} onclick={() => (replies = new Set())}>Tout déplier</Bouton>
       </span>
+    </div>
+    <div class="niveaux" role="group" aria-label="Montrer les titres jusqu'au niveau">
+      <span class="intitule" aria-hidden="true">Niveau</span>
+      {#each NIVEAUX as niveau (niveau)}
+        <button
+          type="button"
+          class="niveau"
+          disabled={enRecherche}
+          aria-pressed={!enRecherche && niveauMontre(titres, replies, niveau)}
+          aria-label={`Montrer les titres jusqu'au niveau ${niveau}`}
+          title={`Montrer les titres jusqu'au niveau ${niveau} (${'#'.repeat(niveau)})`}
+          onclick={() => jusquAuNiveau(niveau)}
+        >
+          {niveau}
+        </button>
+      {/each}
     </div>
   </div>
 
@@ -145,6 +177,47 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+
+  .niveaux {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .intitule {
+    margin-right: 2px;
+    color: var(--texte-2);
+    font-size: 12px;
+  }
+
+  /* Un niveau : carré terne, cyan quand c'est celui qui est montré (les replis en cours sont exactement les siens). */
+  .niveau {
+    width: 30px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--ligne);
+    background: transparent;
+    color: var(--texte-2);
+    font: 600 12px var(--police-code);
+    cursor: pointer;
+  }
+
+  .niveau:hover:not(:disabled),
+  .niveau:focus-visible {
+    border-color: var(--bleu);
+    color: var(--texte);
+  }
+
+  .niveau[aria-pressed='true'] {
+    border-color: var(--cyan);
+    background: color-mix(in srgb, var(--cyan) 12%, transparent);
+    color: var(--cyan);
+  }
+
+  .niveau:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   .compte {

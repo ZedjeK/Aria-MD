@@ -6,10 +6,20 @@
     "allow-ouvrir-document",
     "allow-enregistrer-document",
     "allow-enregistrer-document-sous",
-    "allow-nouveau-document",
+    "allow-fermer-onglet",
     "allow-signaler-modification",
     "allow-enregistrer-brouillon",
-    "allow-lire-brouillon",
-    "allow-effacer-brouillon"
+    "allow-lire-brouillons",
+    "allow-effacer-brouillon",
+    "allow-lire-recents",
+    "allow-ouvrir-recent",
+    "allow-vider-recents",
+    "allow-ouvrir-dossier",
+    "allow-lister-dossier",
+    "allow-ouvrir-dans-dossier",
+    "allow-fermer-dossier",
+    "allow-resoudre-lien",
+    "allow-ouvrir-lien",
+    "allow-exporter-html"
   ]
 }

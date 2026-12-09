@@ -2,12 +2,26 @@
   L'éditeur : en haut la barre d'outils (la mise en forme Markdown : titres, gras, listes…), dessous le texte du
   document et son aperçu, en trois vues (Code, Aperçu, Double), avec ses actions, et à droite le Plan (les titres du
   document, cliquables), repliable. La page remplit la fenêtre, en largeur et en hauteur. Le fichier lui-même est géré
-  côté Rust (boîtes « Ouvrir » et « Enregistrer sous », copie avant remplacement) : ici, seulement le texte. Un seul
+  côté Rust (boîtes « Ouvrir » et « Enregistrer sous », copie avant remplacement) : ici, seulement le texte. Le Plan et
+  la barre d'outils se replient depuis le menu latéral (et le Plan aussi par son bouton), sans perdre les raccourcis clavier. Un seul
   bouton orange : « Enregistrer », sur le panneau accentué.
 -->
 <script lang="ts">
-  import { ASavoir, Bouton, Panneau, SousOnglets, ZoneDepot, type Outils } from 'aria-interface';
-  import { onMount } from 'svelte';
+  import {
+    ASavoir,
+    Bouton,
+    Panneau,
+    SousOnglets,
+    ZoneDepot,
+    choisirEnregistrement,
+    messageErreur,
+    octetsLisibles,
+    type Outils,
+  } from 'aria-interface';
+  import { onMount, tick } from 'svelte';
+  import { exporterHtml } from '../lib/api';
+  import { nomDeLExport, versHtml } from '../lib/exportHtml';
+  import { imprimer } from '../lib/impression';
   import { fractionDefilement, positionDeFraction } from '../lib/defilement';
   import { libelleFins, nomAffiche, nombreDeLignes, nombreDeMots } from '../lib/documents';
   import {
@@ -19,38 +33,126 @@
     type Action,
     type Edition,
   } from '../lib/formatage';
+  import type { Affichage } from '../lib/affichage.svelte.js';
+  import { LARGEUR_PLAN_MAX, LARGEUR_PLAN_MIN, borner, largeurDepuisPointeur } from '../lib/largeurPlan';
   import { analyser } from '../lib/markdown';
   import { extraireTitres, ligneDuCurseur, titreCourant, type Titre } from '../lib/plan';
+  import {
+    decouper,
+    editionRemplacer,
+    editionRemplacerTout,
+    indexPrecedent,
+    indexSelectionne,
+    indexSuivant,
+    MAX_REMPLACEMENTS,
+    libelleResultats,
+    rechercheVide,
+    requeteDepuisSelection,
+    trouverTout,
+    type EtatRecherche,
+    type Plage,
+  } from '../lib/recherche';
   import type { Session } from '../lib/session.svelte.js';
   import { appliquerDansZone, defilerVersPosition } from '../lib/zoneTexte';
   import Apercu from '../lib/composants/Apercu.svelte';
   import BarreOutils from '../lib/composants/BarreOutils.svelte';
+  import BarreRecherche from '../lib/composants/BarreRecherche.svelte';
   import PanneauPlan from '../lib/composants/PanneauPlan.svelte';
 
   interface Props {
     session: Session;
+    /** Ce qui est replié autour du texte (Plan, raccourcis) : le menu latéral le règle. */
+    affichage: Affichage;
+    /** Le bouton du Plan : l'appli replie ou rouvre, et garde le choix. */
+    basculerPlan: () => void;
+    /** La largeur du Plan vient d'être réglée : l'appli la garde dans les réglages. */
+    garderAffichage: () => void;
     outils: Outils;
     /** Prête la ligne d'état de la fenêtre à la session. */
     brancher: (signaler: Outils['signaler']) => void;
-    /** Ouvrir et nouveau passent par l'appli : elle demande d'abord quoi faire des modifications en cours. */
+    /** Ouvrir et nouveau passent par l'appli : un fichier s'ouvre dans un onglet, un document neuf aussi. */
     ouvrir: () => void;
     nouveau: () => void;
-    /** Un fichier déposé sur la page. */
-    deposer: (chemin: string) => void;
+    /** Ctrl+W : fermer l'onglet ; l'appli demande d'abord quoi faire de ses modifications. */
+    fermerOnglet: () => void;
+    /** Ctrl+Tab et Ctrl+Maj+Tab (ou Ctrl+PageSuivante et Ctrl+PagePrécédente) : l'onglet suivant ou précédent. */
+    decalerOnglet: (pas: 1 | -1) => void;
+    /** Des fichiers déposés sur la page : un onglet chacun. */
+    deposer: (chemins: string[]) => void;
+    /** Un clic sur un lien relatif de l'aperçu : l'appli ouvre le document voisin dans un onglet. */
+    ouvrirLien: (chemin: string) => void;
     /** Un dialogue de l'appli attend une réponse : les raccourcis clavier se taisent. */
     bloque: boolean;
   }
 
-  let { session, outils, brancher, ouvrir, nouveau, deposer, bloque }: Props = $props();
+  let {
+    session,
+    affichage,
+    basculerPlan,
+    garderAffichage,
+    outils,
+    brancher,
+    ouvrir,
+    nouveau,
+    fermerOnglet,
+    decalerOnglet,
+    deposer,
+    ouvrirLien,
+    bloque,
+  }: Props = $props();
 
-  onMount(() => brancher(outils.signaler));
+  onMount(() => {
+    brancher(outils.signaler);
+    // L'onglet se retrouve comme on l'a laissé : sa vue, son Plan, l'endroit où le texte défilait et ce qui était sélectionné.
+    const retenue = session.vueRetenue;
+    vue = retenue.vue;
+    recherchePlan = retenue.recherchePlan;
+    repliesPlan = retenue.repliesPlan;
+    numerotePlan = retenue.numerotePlan;
+    recherche = { ...retenue.recherche };
+    void tick().then(() => {
+      if (!zone) return;
+      zone.setSelectionRange(retenue.debutSelection, retenue.finSelection);
+      zone.scrollTop = retenue.defilement;
+      suivreCurseur();
+    });
+  });
 
-  /** Ctrl+S enregistre, Maj+Ctrl+S enregistre sous, Ctrl+O ouvre, Ctrl+N commence un document. */
+  // Ce que l'onglet montre est retenu au fil de l'eau : la page est détruite quand on change d'onglet.
+  $effect(() => {
+    const retenue = session.vueRetenue;
+    retenue.vue = vue;
+    retenue.recherchePlan = recherchePlan;
+    retenue.repliesPlan = repliesPlan;
+    retenue.numerotePlan = numerotePlan;
+    retenue.recherche = $state.snapshot(recherche);
+  });
+
+  /**
+   * Ctrl+S enregistre, Maj+Ctrl+S enregistre sous, Ctrl+O ouvre, Ctrl+N commence un document, Ctrl+W ferme l'onglet,
+   * Ctrl+Tab change d'onglet, Ctrl+F cherche, Ctrl+H cherche et remplace, F3 et Maj+F3 vont de résultat en résultat.
+   */
   function raccourci(e: KeyboardEvent) {
     // Sous un dialogue, de l'appli ou du socle (mise à jour, assistant), rien ne doit se passer derrière.
-    if (!e.ctrlKey || e.altKey || bloque || document.querySelector('[role="dialog"]')) return;
+    if (e.altKey || bloque || document.querySelector('[role="dialog"]')) return;
+    if (e.key === 'F3' && !e.ctrlKey) {
+      if (recherche.ouverte) {
+        e.preventDefault();
+        allerAuResultat(e.shiftKey ? -1 : 1);
+      }
+      return;
+    }
+    if (!e.ctrlKey) return;
     const touche = e.key.toLowerCase();
-    if (touche === 's') {
+    if ((touche === 'f' || touche === 'h') && !e.shiftKey) {
+      // Ctrl+Maj+H est le surligné : seul Ctrl+H ouvre le remplacement.
+      e.preventDefault();
+      ouvrirRecherche(touche === 'h');
+    } else if (touche === 'p' && !e.shiftKey) {
+      // Sans cela, WebView2 imprimerait toute la fenêtre de l'appli.
+      e.preventDefault();
+      exporterEnPdf();
+    } else if (touche === 's') {
       e.preventDefault();
       void (e.shiftKey ? session.enregistrerSous() : session.enregistrer());
     } else if (touche === 'o') {
@@ -59,6 +161,12 @@
     } else if (touche === 'n') {
       e.preventDefault();
       nouveau();
+    } else if (touche === 'w') {
+      e.preventDefault();
+      fermerOnglet();
+    } else if (touche === 'tab' || touche === 'pagedown' || touche === 'pageup') {
+      e.preventDefault();
+      decalerOnglet(touche === 'pageup' || (touche === 'tab' && e.shiftKey) ? -1 : 1);
     }
   }
 
@@ -70,9 +178,12 @@
 
   let zone = $state<HTMLTextAreaElement | null>(null);
   let cadreApercu = $state<HTMLDivElement | null>(null);
+  /** La zone qui porte le texte et le Plan côte à côte : la poignée mesure dedans. */
+  let espace = $state<HTMLDivElement | null>(null);
+  /** La largeur que le Plan a vraiment à l'écran, réglée ou non (la poignée la dit aux lecteurs d'écran). */
+  let largeurReelleDuPlan = $state(0);
   /** « code », « apercu » ou « double ». */
   let vue = $state('double');
-  let planOuvert = $state(true);
   /** Le plan garde sa recherche, ses replis et ses numéros quand on le masque. */
   let recherchePlan = $state('');
   let repliesPlan = $state<ReadonlySet<string>>(new Set());
@@ -81,6 +192,16 @@
   let ligneCurseur = $state(0);
   /** Le texte que l'aperçu montre : il suit le texte avec un léger retard, pour ne pas ramer pendant la frappe. */
   let contenuApercu = $state('');
+  /** La barre Chercher / Remplacer de cet onglet. */
+  let recherche = $state<EtatRecherche>(rechercheVide());
+  let champRecherche = $state<HTMLInputElement | null>(null);
+  /** La copie du texte, derrière la zone, où les résultats sont surlignés. */
+  let reflet = $state<HTMLDivElement | null>(null);
+  /** La largeur utile de la zone, tenue à jour par le navigateur : son seul rôle est de relancer la mesure de la barre de défilement. */
+  let largeurUtileZone = $state(0);
+  /** La sélection du texte, pour dire quel résultat est « en cours » (« 3 sur 12 »). */
+  let debutSelection = $state(0);
+  let finSelection = $state(0);
 
   let premierPassage = true;
   $effect(() => {
@@ -102,9 +223,36 @@
   const titres = $derived(extraireTitres(session.contenu));
   const courant = $derived(titreCourant(titres, ligneCurseur));
   const blocs = $derived(vue === 'code' ? [] : analyser(contenuApercu));
+  /** Les résultats de la recherche : calculés seulement quand la barre est ouverte. */
+  const resultats = $derived(
+    recherche.ouverte ? trouverTout(session.contenu, recherche.requete, recherche) : { plages: [], tronque: false },
+  );
+  /** Le résultat que la sélection recouvre, ou -1 : c'est lui que le texte surligne en orange. */
+  const resultatCourant = $derived(indexSelectionne(resultats.plages, debutSelection, finSelection));
+  const libelleRecherche = $derived(libelleResultats(resultats.plages.length, resultats.tronque, resultatCourant));
+  // Une zone de saisie ne peut pas surligner une partie de son texte, et sa sélection ne se voit pas quand le focus est dans la
+  // barre : les résultats sont donc surlignés sur une copie du texte posée derrière la zone, de même police et de même largeur.
+  const surligne = $derived(recherche.ouverte && recherche.requete !== '' && resultats.plages.length > 0);
+  const segments = $derived(surligne ? decouper(session.contenu, resultats.plages) : []);
+  /** La largeur de la barre de défilement de la zone : la copie la réserve, pour que les lignes passent à la ligne au même endroit. */
+  let barreDeDefilement = $state(0);
+
+  // La barre de défilement de la zone apparaît ou disparaît quand le texte grandit ou que la zone change de taille : la mesure
+  // se refait alors (la largeur utile de la zone est lue ici pour que le changement de taille relance l'effet).
+  $effect(() => {
+    void session.contenu;
+    void surligne;
+    void largeurUtileZone;
+    if (zone) barreDeDefilement = Math.max(0, zone.offsetWidth - zone.clientWidth - 2);
+  });
 
   function suivreCurseur() {
-    if (zone) ligneCurseur = ligneDuCurseur(zone.value, zone.selectionStart);
+    if (!zone) return;
+    debutSelection = zone.selectionStart;
+    finSelection = zone.selectionEnd;
+    ligneCurseur = ligneDuCurseur(zone.value, zone.selectionStart);
+    session.vueRetenue.debutSelection = zone.selectionStart;
+    session.vueRetenue.finSelection = zone.selectionEnd;
   }
 
   /** Une mise en forme, sur ce qui est sélectionné dans la zone. */
@@ -121,12 +269,135 @@
     suivreCurseur();
   }
 
+  /** Le nom du document sans son extension : le titre de la page exportée ou imprimée. */
+  const titreDuDocument = $derived(nomAffiche(session.nom).replace(/\.[^./\\]+$/, ''));
+  /** Une fenêtre « Enregistrer sous » ou un enregistrement de l'export est en cours : un seul à la fois. */
+  let exportEnCours = false;
+
+  /** « Exporter HTML » : une page autonome (un seul fichier, avec son style) à l'endroit choisi. */
+  async function exporterEnHtml() {
+    if (exportEnCours) return;
+    exportEnCours = true;
+    try {
+      const chemin = await choisirEnregistrement({
+        titre: 'Exporter en HTML',
+        nomPropose: nomDeLExport(session.nom),
+        filtres: [{ nom: 'Page HTML', extensions: ['html', 'htm'] }],
+      });
+      if (chemin === null) return;
+      // Le texte au moment d'écrire, pas celui d'avant l'ouverture de la fenêtre.
+      const bilan = await exporterHtml(chemin, versHtml(analyser(session.contenu), titreDuDocument));
+      outils.signaler(`Exporté en HTML : ${bilan.nom} (${octetsLisibles(bilan.octets)}).`);
+    } catch (e) {
+      outils.signaler(messageErreur(e), true);
+    } finally {
+      exportEnCours = false;
+    }
+  }
+
+  /** « Exporter PDF » (Ctrl+P) : la fenêtre d'impression de Windows, où « Enregistrer au format PDF » fait le fichier. */
+  function exporterEnPdf() {
+    try {
+      imprimer(analyser(session.contenu), titreDuDocument);
+    } catch (e) {
+      outils.signaler(`L'impression n'a pas pu s'ouvrir : ${messageErreur(e)}`, true);
+    }
+  }
+
+  /** Ctrl+F (ou Ctrl+H, avec « Remplacer par ») : ouvre la barre, propose la sélection, et met le focus sur le champ. */
+  function ouvrirRecherche(avecRemplacement: boolean) {
+    // Le texte doit se voir : la recherche sélectionne dans le code, pas dans l'aperçu.
+    if (vue === 'apercu') vue = 'double';
+    const proposee = zone ? requeteDepuisSelection(zone.value.slice(zone.selectionStart, zone.selectionEnd)) : '';
+    recherche.ouverte = true;
+    if (avecRemplacement) recherche.remplacer = true;
+    if (proposee !== '') recherche.requete = proposee;
+    void tick().then(() => {
+      champRecherche?.focus();
+      champRecherche?.select();
+    });
+  }
+
+  function fermerRecherche() {
+    recherche.ouverte = false;
+    if (zone && vue !== 'apercu') zone.focus();
+  }
+
+  /** Sélectionne ce résultat dans le texte et y fait défiler, sans prendre le focus à la barre. */
+  function montrer(plage: Plage) {
+    if (!zone) return;
+    zone.setSelectionRange(plage.debut, plage.fin);
+    defilerVersPosition(zone, plage.debut);
+    suivreCurseur();
+  }
+
+  /** Le résultat suivant (1) ou précédent (-1), à partir de la sélection ; le tour recommence au bout du texte. */
+  function allerAuResultat(sens: 1 | -1) {
+    if (!zone) return;
+    const { plages } = trouverTout(zone.value, recherche.requete, recherche);
+    const i = sens === 1 ? indexSuivant(plages, zone.selectionEnd) : indexPrecedent(plages, zone.selectionStart);
+    const plage = plages[i];
+    if (plage !== undefined) montrer(plage);
+  }
+
+  /** On tape dans le champ : le premier résultat à partir de la sélection se montre aussitôt. */
+  function chercherEnTapant() {
+    if (!zone) return;
+    const { plages } = trouverTout(zone.value, recherche.requete, recherche);
+    const plage = plages[indexSuivant(plages, zone.selectionStart)];
+    if (plage !== undefined) montrer(plage);
+  }
+
+  /** Applique une édition en rendant le focus à ce qui l'avait (le champ ou le bouton de la barre), pour enchaîner. */
+  function ecrireEnGardantLeFocus(edition: Edition) {
+    const actif = document.activeElement;
+    ecrire(edition);
+    if (actif instanceof HTMLElement && actif !== zone) actif.focus();
+  }
+
+  /** Remplace le résultat sélectionné puis va au suivant ; si la sélection n'est pas un résultat, va d'abord au suivant. */
+  function remplacerCourant() {
+    if (!zone || session.occupe || vue === 'apercu') return;
+    const { plages } = trouverTout(zone.value, recherche.requete, recherche);
+    const plage = plages[indexSelectionne(plages, zone.selectionStart, zone.selectionEnd)];
+    if (plage === undefined) {
+      allerAuResultat(1);
+      return;
+    }
+    ecrireEnGardantLeFocus(editionRemplacer(plage, recherche.remplacement));
+    allerAuResultat(1);
+  }
+
+  /** Remplace tous les résultats d'un coup : un seul Ctrl+Z les défait. */
+  function toutRemplacer() {
+    if (!zone || session.occupe || vue === 'apercu') return;
+    const { plages, tronque } = trouverTout(zone.value, recherche.requete, recherche, MAX_REMPLACEMENTS);
+    if (tronque) {
+      outils.signaler(
+        `Plus de ${new Intl.NumberFormat('fr-FR').format(MAX_REMPLACEMENTS)} résultats : précise ta recherche avant de tout remplacer.`,
+        true,
+      );
+      return;
+    }
+    const edition = editionRemplacerTout(zone.value, plages, recherche.remplacement);
+    if (edition === null) return;
+    ecrireEnGardantLeFocus(edition);
+    outils.signaler(`${plages.length} ${plages.length > 1 ? 'remplacements faits' : 'remplacement fait'}.`);
+  }
+
   // Le défilement lié : quand une vue défile, l'autre va à la même part du parcours. Un défilement fait par le code lui-même
   // ne doit pas rebondir sur l'autre vue : on ignore ses échos pendant un court moment.
   let silenceCode = 0;
   let silenceApercu = 0;
 
+  // La copie qui surligne apparaît à l'ouverture de la barre : elle se cale aussitôt sur le défilement de la zone.
+  $effect(() => {
+    if (reflet && zone) reflet.scrollTop = zone.scrollTop;
+  });
+
   function codeDefile() {
+    if (zone && reflet) reflet.scrollTop = zone.scrollTop;
+    if (zone) session.vueRetenue.defilement = zone.scrollTop;
     if (vue !== 'double' || !zone || !cadreApercu || performance.now() < silenceCode) return;
     const part = fractionDefilement(zone.scrollTop, zone.scrollHeight, zone.clientHeight);
     const cible = positionDeFraction(part, cadreApercu.scrollHeight, cadreApercu.clientHeight);
@@ -161,6 +432,41 @@
       }
     }
     suivreCurseur();
+  }
+
+  // La poignée entre le texte et le Plan : on la glisse, ou on la bouge aux flèches ; le choix est gardé au lâcher.
+  let enGlissement = false;
+
+  function commencerGlissement(e: PointerEvent & { currentTarget: HTMLElement }) {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    enGlissement = true;
+  }
+
+  function glisser(e: PointerEvent) {
+    if (!enGlissement || !espace) return;
+    const zone = espace.getBoundingClientRect();
+    affichage.fixerLargeurPlan(largeurDepuisPointeur(zone.right, e.clientX, zone.width));
+  }
+
+  function finirGlissement() {
+    if (!enGlissement) return;
+    enGlissement = false;
+    garderAffichage();
+  }
+
+  /** Flèche gauche : le Plan s'élargit ; flèche droite : il se rétrécit ; Maj : par grands pas. */
+  function toucheSeparateur(e: KeyboardEvent) {
+    if (!espace || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    const pas = (e.shiftKey ? 64 : 16) * (e.key === 'ArrowLeft' ? 1 : -1);
+    affichage.fixerLargeurPlan(borner(largeurReelleDuPlan + pas, espace.clientWidth));
+    garderAffichage();
+  }
+
+  function largeurDorigine() {
+    affichage.fixerLargeurPlan(null);
+    garderAffichage();
   }
 
   /** Échap vient d'être pressé : le prochain Tab quitte la zone au lieu d'indenter (sans quoi le clavier y resterait pris). */
@@ -206,44 +512,78 @@
 <!-- Le chemin en haut de la fenêtre dit déjà où l'on est : le titre ne reste que pour les lecteurs d'écran. -->
 <h1 class="hors-ecran">Éditeur</h1>
 
-<div class="editeur">
+<div class="editeur" id="panneau-onglet" role="tabpanel" aria-labelledby={`onglet-${session.id}`}>
   {#if session.melange}
     <ASavoir>Ce fichier mélange des fins de ligne (LF et CRLF) : elles seront unifiées à l'enregistrement.</ASavoir>
   {/if}
 
-  <ZoneDepot texte="Dépose ton fichier Markdown pour l’ouvrir" deposer={(chemins) => chemins[0] && deposer(chemins[0])}>
-    <BarreOutils {appliquer} {blocCodeEn} desactive={vue === 'apercu'} />
+  <ZoneDepot texte="Dépose tes fichiers Markdown pour les ouvrir" deposer={(chemins) => chemins.length > 0 && deposer(chemins)}>
+    {#if affichage.raccourcis}
+      <BarreOutils {appliquer} {blocCodeEn} desactive={vue === 'apercu'} />
+    {/if}
 
-    <div class="espace" class:sans-plan={!planOuvert}>
+    <div
+      class="espace"
+      class:sans-plan={!affichage.plan}
+      bind:this={espace}
+      style:--largeur-plan={affichage.largeurPlan === null ? undefined : `${affichage.largeurPlan}px`}
+    >
       <Panneau {titre} accentue>
         <div class="entete-vues">
           <SousOnglets onglets={vues} bind:actif={vue} />
-          <Bouton genre="discret" petit onclick={() => (planOuvert = !planOuvert)}>
-            {planOuvert ? 'Masquer le plan' : 'Afficher le plan'}
-          </Bouton>
+          <div class="gestes-entete">
+            <Bouton genre="discret" petit onclick={() => ouvrirRecherche(false)}>Chercher</Bouton>
+            <Bouton genre="discret" petit onclick={() => void exporterEnHtml()}>Exporter HTML</Bouton>
+            <Bouton genre="discret" petit onclick={exporterEnPdf}>Exporter PDF</Bouton>
+            <Bouton genre="discret" petit onclick={basculerPlan}>
+              {affichage.plan ? 'Masquer le plan' : 'Afficher le plan'}
+            </Bouton>
+          </div>
         </div>
+
+        {#if recherche.ouverte}
+          <BarreRecherche
+            bind:etat={recherche}
+            bind:champ={champRecherche}
+            libelle={libelleRecherche}
+            desactive={session.occupe || vue === 'apercu'}
+            avecResultats={resultats.plages.length > 0}
+            suivant={() => allerAuResultat(1)}
+            precedent={() => allerAuResultat(-1)}
+            remplacer={remplacerCourant}
+            {toutRemplacer}
+            fermer={fermerRecherche}
+            surSaisie={chercherEnTapant}
+          />
+        {/if}
 
         <div class="cadre-vues">
           <div class="vues" data-vue={vue}>
-            <textarea
-              class="code"
-              class:cache={vue === 'apercu'}
-              aria-label="Contenu du document"
-              aria-describedby="aide-tab"
-              spellcheck="false"
-              readonly={session.occupe}
-              value={session.contenu}
-              bind:this={zone}
-              oninput={saisie}
-              onkeydown={touche}
-              onblur={() => (tabSort = false)}
-              onkeyup={suivreCurseur}
-              onclick={suivreCurseur}
-              onfocus={suivreCurseur}
-              onscroll={codeDefile}
-            ></textarea>
+            <div class="cadre-code" class:cache={vue === 'apercu'}>
+              {#if surligne}
+                <div class="reflet code" aria-hidden="true" bind:this={reflet} style:--barre={`${barreDeDefilement}px`}>{#each segments as segment, i (i)}{#if segment.index === -1}{segment.texte}{:else}<mark class:courante={segment.index === resultatCourant}>{segment.texte}</mark>{/if}{/each}</div>
+              {/if}
+              <textarea
+                class="code"
+                class:sur-reflet={surligne}
+                aria-label="Contenu du document"
+                aria-describedby="aide-tab"
+                spellcheck="false"
+                readonly={session.occupe}
+                value={session.contenu}
+                bind:this={zone}
+                bind:clientWidth={largeurUtileZone}
+                oninput={saisie}
+                onkeydown={touche}
+                onblur={() => (tabSort = false)}
+                onkeyup={suivreCurseur}
+                onclick={suivreCurseur}
+                onfocus={suivreCurseur}
+                onscroll={codeDefile}
+              ></textarea>
+            </div>
             <div class="cadre-apercu" class:cache={vue === 'code'} bind:this={cadreApercu} onscroll={apercuDefile}>
-              <Apercu {blocs} />
+              <Apercu {blocs} {ouvrirLien} />
             </div>
           </div>
         </div>
@@ -267,8 +607,26 @@
         </div>
       </Panneau>
 
-      {#if planOuvert}
-        <aside class="plan" aria-label="Plan du document">
+      {#if affichage.plan}
+        <aside class="plan" aria-label="Plan du document" bind:clientWidth={largeurReelleDuPlan}>
+          <!-- Une poignée à la souris comme au clavier : un curseur ARIA (aria-valuenow), pour que les lecteurs d'écran disent la largeur. -->
+          <div
+            class="poignee"
+            role="slider"
+            tabindex="0"
+            aria-label="Largeur du Plan"
+            aria-valuemin={LARGEUR_PLAN_MIN}
+            aria-valuemax={LARGEUR_PLAN_MAX}
+            aria-valuenow={largeurReelleDuPlan}
+            aria-valuetext={`${largeurReelleDuPlan} pixels`}
+            title="Glisse pour élargir ou rétrécir le Plan (flèches du clavier ; double-clic : largeur d'origine)"
+            onpointerdown={commencerGlissement}
+            onpointermove={glisser}
+            onpointerup={finirGlissement}
+            onpointercancel={finirGlissement}
+            ondblclick={largeurDorigine}
+            onkeydown={toucheSeparateur}
+          ></div>
           <Panneau titre="Plan">
             <div class="liste">
               <PanneauPlan
@@ -326,7 +684,8 @@
   .espace {
     display: grid;
     flex: 1;
-    grid-template-columns: minmax(0, 1fr) clamp(230px, 20%, 340px);
+    /* Réglée à la main (--largeur-plan), la largeur du Plan ne prend jamais plus de 60 % de la zone. */
+    grid-template-columns: minmax(0, 1fr) min(var(--largeur-plan, clamp(230px, 20%, 340px)), 60%);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     min-height: 0;
@@ -337,9 +696,42 @@
   }
 
   .plan {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-height: 0;
+  }
+
+  /* La poignée occupe l'écart entre le texte et le Plan ; le liseré n'apparaît qu'au survol, au focus ou au glissement. */
+  .poignee {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -12px;
+    z-index: 2;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  .poignee::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 5px;
+    width: 2px;
+    background: transparent;
+  }
+
+  .poignee:hover::after,
+  .poignee:focus-visible::after,
+  .poignee:active::after {
+    background: var(--cyan);
+  }
+
+  .poignee:focus-visible {
+    outline: none;
   }
 
   /* Les deux panneaux prennent toute la hauteur, et leur contenu se partage ce qui reste. */
@@ -371,6 +763,13 @@
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 10px;
+  }
+
+  .gestes-entete {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
   }
 
   .cadre-vues {
@@ -406,6 +805,13 @@
     display: none;
   }
 
+  .cadre-code {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    background: var(--fond);
+  }
+
   textarea {
     display: block;
     width: 100%;
@@ -418,6 +824,48 @@
     line-height: 1.6;
     resize: none;
     tab-size: 4;
+  }
+
+  /* Les résultats sont surlignés sur la copie du texte posée derrière : la zone devient transparente par-dessus. */
+  textarea.sur-reflet {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+  }
+
+  /*
+    Même police, mêmes marges, même retour à la ligne que la zone ; le texte est invisible, seuls les surlignages se voient.
+    `--barre` réserve la place de la barre de défilement de la zone.
+  */
+  .reflet {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    padding: 12px calc(14px + var(--barre, 0px)) 12px 14px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    color: transparent;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    pointer-events: none;
+    tab-size: 4;
+  }
+
+  /* Une ligne vide au bout, pour que la copie ait la hauteur de la zone quand le texte finit par un saut de ligne. */
+  .reflet::after {
+    content: '\A';
+  }
+
+  .reflet mark {
+    background: color-mix(in srgb, var(--ambre) 35%, transparent);
+    color: transparent;
+  }
+
+  .reflet mark.courante {
+    background: color-mix(in srgb, var(--orange) 70%, transparent);
   }
 
   .cadre-apercu {

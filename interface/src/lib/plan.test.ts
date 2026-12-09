@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   aDesSousTitres,
   cleDeTitre,
+  clesJusquAuNiveau,
   clesRepliables,
   extraireTitres,
   indicesVisibles,
   ligneDuCurseur,
   normaliser,
+  niveauMontre,
   numeros,
   titreCourant,
   type Titre,
@@ -145,5 +147,42 @@ describe('plan enrichi : numéros, replis et recherche', () => {
 
   it('normalise les accents et la casse', () => {
     expect(normaliser('Éléphant ÇA')).toBe('elephant ca');
+  });
+
+
+  describe('replier jusqu’à un niveau', () => {
+    const doc = extraireTitres('# A\n## a1\n### a1x\n## a2\n# B\n## b1\n### b1x');
+
+    function montres(niveau: number): string[] {
+      const replies = new Set(clesJusquAuNiveau(doc, niveau));
+      return indicesVisibles(doc, replies, '').map((i) => doc[i]?.texte ?? '');
+    }
+
+    it('au niveau 1, ne montre que les titres de premier niveau', () => {
+      expect(montres(1)).toEqual(['A', 'B']);
+    });
+
+    it('au niveau 2, montre aussi les sous-titres', () => {
+      expect(montres(2)).toEqual(['A', 'a1', 'a2', 'B', 'b1']);
+    });
+
+    it('au niveau 3, montre tout', () => {
+      expect(montres(3)).toEqual(['A', 'a1', 'a1x', 'a2', 'B', 'b1', 'b1x']);
+    });
+
+    it('replie aussi les enfants, pour les retrouver repliés en dépliant', () => {
+      expect(clesJusquAuNiveau(doc, 1)).toHaveLength(4);
+    });
+
+    it('marque le niveau dont les replis sont exactement ceux en cours', () => {
+      const replies = new Set(clesJusquAuNiveau(doc, 2));
+      expect(niveauMontre(doc, replies, 2)).toBe(true);
+      expect(niveauMontre(doc, replies, 1)).toBe(false);
+      expect(niveauMontre(doc, new Set(), 3)).toBe(true);
+    });
+
+    it('ne replie rien dans un plan vide', () => {
+      expect(clesJusquAuNiveau([], 1)).toEqual([]);
+    });
   });
 });

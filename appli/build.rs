@@ -9,11 +9,21 @@ const COMMANDES_APPLI: &[&str] = &[
     "ouvrir_document",
     "enregistrer_document",
     "enregistrer_document_sous",
-    "nouveau_document",
+    "fermer_onglet",
     "signaler_modification",
     "enregistrer_brouillon",
-    "lire_brouillon",
+    "lire_brouillons",
     "effacer_brouillon",
+    "lire_recents",
+    "ouvrir_recent",
+    "vider_recents",
+    "ouvrir_dossier",
+    "lister_dossier",
+    "ouvrir_dans_dossier",
+    "fermer_dossier",
+    "resoudre_lien",
+    "ouvrir_lien",
+    "exporter_html",
 ];
 
 fn main() {

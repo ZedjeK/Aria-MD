@@ -1,7 +1,8 @@
 <!--
   Le dialogue « Brouillon retrouvé », posé sur la page au lancement quand l'appli s'est arrêtée avant d'enregistrer : le texte
-  était gardé en brouillon. « Récupérer » le reprend comme un document sans fichier, à enregistrer sous un nom ; « Supprimer »
-  l'efface. Rien n'est écrit dans un fichier de l'utilisateur ici.
+  de chaque onglet modifié était gardé en brouillon, et ils sont proposés un par un. « Récupérer » le reprend comme un
+  document sans fichier, dans un onglet, à enregistrer sous un nom ; « Supprimer » l'efface. Rien n'est écrit dans un fichier
+  de l'utilisateur ici.
 -->
 <script lang="ts">
   import { origineBrouillon, nombreDeLignes } from '../lib/documents';
@@ -10,11 +11,13 @@
 
   interface Props {
     brouillon: BrouillonRetrouve;
+    /** Combien d'autres brouillons attendent après celui-ci : ils sont proposés un par un. */
+    suivants: number;
     recuperer: () => void;
     supprimer: () => void;
   }
 
-  let { brouillon, recuperer, supprimer }: Props = $props();
+  let { brouillon, suivants, recuperer, supprimer }: Props = $props();
 
   const lignes = $derived(nombreDeLignes(brouillon.contenu));
   /** Les premières lignes : de quoi reconnaître son texte. */
@@ -31,6 +34,12 @@
       {origineBrouillon(brouillon.nom, brouillon.date)} · {lignes}
       {lignes > 1 ? 'lignes' : 'ligne'}
     </p>
+    {#if suivants > 0}
+      <p class="origine">
+        {suivants}
+        {suivants > 1 ? 'autres brouillons suivent' : 'autre brouillon suit'}.
+      </p>
+    {/if}
     <pre class="debut code">{debut}</pre>
   </Panneau>
 
