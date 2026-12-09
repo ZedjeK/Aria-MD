@@ -22,6 +22,11 @@
     "allow-ouvrir-lien",
     "allow-exporter-html",
     "allow-lire-dossiers",
-    "allow-ouvrir-dossier-retenu"
+    "allow-ouvrir-dossier-retenu",
+    "allow-detacher-apercu",
+    "allow-rattacher-apercu",
+    "allow-envoyer-apercu",
+    "allow-defiler-apercu",
+    "allow-aller-dans-apercu"
   ]
 }

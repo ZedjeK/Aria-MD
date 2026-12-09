@@ -24,6 +24,8 @@
   import DialogueModifications from './dialogues/Modifications.svelte';
   import DialogueRecents from './dialogues/Recents.svelte';
   import {
+    ecouterApercuFerme,
+    ecouterApercuLien,
     ecouterFermeture,
     effacerBrouillon,
     lireBrouillons,
@@ -31,6 +33,7 @@
     type BrouillonRetrouve,
   } from './lib/api';
   import { Affichage } from './lib/affichage.svelte.js';
+  import { ApercuDetache } from './lib/apercuDetache.svelte.js';
   import ArbreDossier from './lib/composants/ArbreDossier.svelte';
   import BarreOnglets from './lib/composants/BarreOnglets.svelte';
   import { Dossier } from './lib/dossier.svelte.js';
@@ -83,6 +86,8 @@
   const onglets = new Onglets((id) => new Session(id, signaler, () => void recents.charger()));
   // Ce que l'éditeur montre autour du texte : il vit ici, comme les documents, pour que le menu et la page le partagent.
   const affichage = new Affichage();
+  // La fenêtre d'aperçu détachée : son état vit ici, la page « Éditeur » est détruite à chaque changement d'onglet.
+  const apercu = new ApercuDetache(signaler);
 
   /** L'onglet dont les modifications attendent une réponse : celui qu'on ferme, ou le premier modifié à la fermeture de la fenêtre. */
   const cible = $derived.by(() => {
@@ -153,11 +158,19 @@
       abandonnes = new Set();
       void continuerFermeture();
     });
+    const arretApercu = ecouterApercuFerme(() => apercu.ferme());
+    // Un lien cliqué dans la fenêtre d'aperçu se suit comme un lien de l'aperçu d'ici, depuis l'onglet qu'elle montre.
+    const arretLiens = ecouterApercuLien(({ onglet, lien }) => {
+      const source = onglets.liste.find((s) => s.id === onglet);
+      if (source) void ouvrirLien(source, lien);
+    });
     // Un fichier ouvert depuis l'Explorateur pendant que l'appli tourne.
     const arretFichiers = ecouterFichiers('fichiers-ouverts', venuDeWindows);
     return () => {
       void arretFermeture.then((f) => f());
       void arretFichiers.then((f) => f());
+      void arretApercu.then((f) => f());
+      void arretLiens.then((f) => f());
     };
   });
 
@@ -407,6 +420,7 @@
         <Editeur
           session={onglets.actif}
           {affichage}
+          {apercu}
           garderAffichage={() => void garderAffichage(outils)}
           {outils}
           {brancher}

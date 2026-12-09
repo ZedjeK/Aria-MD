@@ -4,6 +4,7 @@
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod apercu;
 mod arbre;
 mod brouillon;
 mod commandes;
@@ -62,13 +63,22 @@ fn main() {
                 commandes::exporter_html,
                 commandes::lire_dossiers,
                 commandes::ouvrir_dossier_retenu,
+                apercu::detacher_apercu,
+                apercu::rattacher_apercu,
+                apercu::envoyer_apercu,
+                apercu::defiler_apercu,
+                apercu::aller_dans_apercu,
+                apercu::lire_apercu,
+                apercu::suivre_lien_apercu,
             ],
         )
         .types_de_fichiers(TYPES)
         .preparer(|constructeur| {
             constructeur
                 .manage(commandes::Courant::default())
+                .manage(apercu::Detache::default())
                 .on_window_event(commandes::a_la_fermeture)
+                .on_window_event(apercu::a_l_evenement)
         })
         .empecher_mise_a_jour(commandes::empecher_la_mise_a_jour),
     );

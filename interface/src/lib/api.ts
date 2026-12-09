@@ -1,4 +1,4 @@
-// Les commandes propres à Aria MD : une fonction typée par commande, et l'événement de la fermeture retenue. Les commandes
+// Les commandes propres à Aria MD : une fonction typée par commande, et les événements de l’appli. Les commandes
 // du socle (réglages, journal, mises à jour, fenêtres de Windows…) viennent du paquet aria-interface.
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -160,3 +160,61 @@ export const ouvrirDossierRetenu = (chemin: string): Promise<DossierOuvert> =>
 /** La fenêtre voulait se fermer avec des modifications non enregistrées : Rust l'a retenue. */
 export const ecouterFermeture = (rappel: () => void): Promise<UnlistenFn> =>
   listen('fermeture-demandee', () => rappel());
+
+// L'aperçu détaché : une seconde fenêtre, en lecture seule, à poser sur un autre écran.
+
+/** Ce que la fenêtre d'aperçu montre : le document d'un onglet, et où il en est dans son défilement (de 0 à 1). */
+export interface ApercuMontre {
+  onglet: number;
+  nom: string;
+  contenu: string;
+  part: number;
+}
+
+/** Un lien relatif cliqué dans la fenêtre d'aperçu, avec l'onglet dont le texte le contient. */
+export interface LienDApercu {
+  onglet: number;
+  lien: string;
+}
+
+/** Ouvre la fenêtre d'aperçu, ou la ramène au premier plan. */
+export const detacherApercu = (): Promise<void> => invoke<void>('detacher_apercu');
+
+/** Ferme la fenêtre d'aperçu. */
+export const rattacherApercu = (): Promise<void> => invoke<void>('rattacher_apercu');
+
+/** Donne à la fenêtre d'aperçu le document à montrer. */
+export const envoyerApercu = (onglet: number, nom: string, contenu: string): Promise<void> =>
+  invoke<void>('envoyer_apercu', { onglet, nom, contenu });
+
+/** Fait défiler la fenêtre d'aperçu à cette part du parcours, de 0 à 1. */
+export const defilerApercu = (part: number): Promise<void> => invoke<void>('defiler_apercu', { part });
+
+/** Montre dans la fenêtre d'aperçu le titre écrit à cette ligne. */
+export const allerDansApercu = (ligne: number): Promise<void> => invoke<void>('aller_dans_apercu', { ligne });
+
+/** Depuis la fenêtre d'aperçu : ce qu'elle doit montrer, à son ouverture ; `null` tant que rien n'est envoyé. */
+export const lireApercu = (): Promise<ApercuMontre | null> => invoke<ApercuMontre | null>('lire_apercu');
+
+/** Depuis la fenêtre d'aperçu : un lien relatif a été cliqué, la fenêtre principale s'en charge. */
+export const suivreLienApercu = (onglet: number, lien: string): Promise<void> =>
+  invoke<void>('suivre_lien_apercu', { onglet, lien });
+
+/** La fenêtre d'aperçu a été fermée. */
+export const ecouterApercuFerme = (rappel: () => void): Promise<UnlistenFn> => listen('apercu-ferme', () => rappel());
+
+/** Un lien cliqué dans la fenêtre d'aperçu. */
+export const ecouterApercuLien = (rappel: (lien: LienDApercu) => void): Promise<UnlistenFn> =>
+  listen<LienDApercu>('apercu-lien', (e) => rappel(e.payload));
+
+/** Dans la fenêtre d'aperçu : un nouveau texte à montrer. */
+export const ecouterApercuContenu = (rappel: (montre: ApercuMontre) => void): Promise<UnlistenFn> =>
+  listen<ApercuMontre>('apercu-contenu', (e) => rappel(e.payload));
+
+/** Dans la fenêtre d'aperçu : le code a défilé. */
+export const ecouterApercuDefile = (rappel: (part: number) => void): Promise<UnlistenFn> =>
+  listen<number>('apercu-defile', (e) => rappel(e.payload));
+
+/** Dans la fenêtre d'aperçu : le Plan vise le titre de cette ligne. */
+export const ecouterApercuAller = (rappel: (ligne: number) => void): Promise<UnlistenFn> =>
+  listen<number>('apercu-aller', (e) => rappel(e.payload));

@@ -26,6 +26,13 @@ const COMMANDES_APPLI: &[&str] = &[
     "exporter_html",
     "lire_dossiers",
     "ouvrir_dossier_retenu",
+    "detacher_apercu",
+    "rattacher_apercu",
+    "envoyer_apercu",
+    "defiler_apercu",
+    "aller_dans_apercu",
+    "lire_apercu",
+    "suivre_lien_apercu",
 ];
 
 fn main() {

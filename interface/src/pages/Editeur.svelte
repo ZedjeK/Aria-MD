@@ -34,6 +34,7 @@
     type Edition,
   } from '../lib/formatage';
   import type { Affichage } from '../lib/affichage.svelte.js';
+  import type { ApercuDetache } from '../lib/apercuDetache.svelte.js';
   import { LARGEUR_PLAN_MAX, LARGEUR_PLAN_MIN, borner, largeurDepuisPointeur } from '../lib/largeurPlan';
   import { analyser } from '../lib/markdown';
   import { extraireTitres, ligneDuCurseur, titreCourant, type Titre } from '../lib/plan';
@@ -64,6 +65,8 @@
     session: Session;
     /** Ce qui est replié autour du texte (Plan, raccourcis) : le menu latéral le règle. */
     affichage: Affichage;
+    /** La fenêtre d'aperçu détachée : ouverte, la page ne montre que le code. */
+    apercu: ApercuDetache;
     /** La largeur du Plan vient d'être réglée : l'appli la garde dans les réglages. */
     garderAffichage: () => void;
     outils: Outils;
@@ -87,6 +90,7 @@
   let {
     session,
     affichage,
+    apercu,
     garderAffichage,
     outils,
     brancher,
@@ -168,6 +172,12 @@
     }
   }
 
+  /** Choisir « Aperçu » ou « Double » rattache l'aperçu : il revient dans la fenêtre. */
+  function choisirVue(choisie: string) {
+    vue = choisie;
+    if (apercu.ouvert && choisie !== 'code') void apercu.rattacher();
+  }
+
   const vues = [
     { id: 'code', titre: 'Code' },
     { id: 'apercu', titre: 'Aperçu' },
@@ -182,6 +192,8 @@
   let largeurReelleDuPlan = $state(0);
   /** « code », « apercu » ou « double ». */
   let vue = $state('double');
+  /** La vue à l'écran : le seul code tant que l'aperçu est détaché ; `vue` reste celle de l'onglet, pour son retour. */
+  const vueMontree = $derived(apercu.ouvert ? 'code' : vue);
   /** Le plan garde sa recherche, ses replis et ses numéros quand on le masque. */
   let recherchePlan = $state('');
   let repliesPlan = $state<ReadonlySet<string>>(new Set());
@@ -218,12 +230,17 @@
     return () => clearTimeout(minuterie);
   });
 
+  // La fenêtre détachée suit le texte (avec le même léger retard que l'aperçu d'ici) et l'onglet actif.
+  $effect(() => {
+    if (apercu.ouvert) void apercu.envoyer(session.id, session.nom, contenuApercu).then(suivreDefilement);
+  });
+
   const titre = $derived(`${nomAffiche(session.nom)}${session.modifie ? ' · modifié' : ''}`);
   const lignes = $derived(nombreDeLignes(session.contenu));
   const mots = $derived(nombreDeMots(session.contenu));
   const titres = $derived(extraireTitres(session.contenu));
   const courant = $derived(titreCourant(titres, ligneCurseur));
-  const blocs = $derived(vue === 'code' ? [] : analyser(contenuApercu));
+  const blocs = $derived(vueMontree === 'code' ? [] : analyser(contenuApercu));
   /** Les résultats de la recherche : calculés seulement quand la barre est ouverte. */
   const resultats = $derived(
     recherche.ouverte ? trouverTout(session.contenu, recherche.requete, recherche) : { plages: [], tronque: false },
@@ -237,7 +254,7 @@
   const segments = $derived(surligne ? decouper(session.contenu, resultats.plages) : []);
   /** Ce que la fenêtre de recherche cache du texte : la zone s'en écarte d'autant, pour qu'aucun résultat ne reste dessous. */
   const degagement = $derived(
-    recherche.ouverte && vue !== 'apercu' ? Math.max(0, hauteurRecherche - hauteurEntete - 10) : 0,
+    recherche.ouverte && vueMontree !== 'apercu' ? Math.max(0, hauteurRecherche - hauteurEntete - 10) : 0,
   );
   /** La largeur de la barre de défilement de la zone : la copie la réserve, pour que les lignes passent à la ligne au même endroit. */
   let barreDeDefilement = $state(0);
@@ -262,14 +279,14 @@
 
   /** Une mise en forme, sur ce qui est sélectionné dans la zone. */
   function appliquer(action: Action) {
-    if (!zone || session.occupe || vue === 'apercu') return;
+    if (!zone || session.occupe || vueMontree === 'apercu') return;
     appliquerDansZone(zone, appliquerAction(action, zone.value, zone.selectionStart, zone.selectionEnd));
     suivreCurseur();
   }
 
   /** Un bloc de code dans le langage choisi : posé autour de la sélection, ou son langage change si le curseur est dedans. */
   function blocCodeEn(langage: string) {
-    if (!zone || session.occupe || vue === 'apercu') return;
+    if (!zone || session.occupe || vueMontree === 'apercu') return;
     appliquerDansZone(zone, blocDeCodeEn(langage, zone.value, zone.selectionStart, zone.selectionEnd));
     suivreCurseur();
   }
@@ -312,7 +329,7 @@
   /** Ctrl+F (ou Ctrl+H, avec « Remplacer par ») : ouvre la barre, propose la sélection, et met le focus sur le champ. */
   function ouvrirRecherche(avecRemplacement: boolean) {
     // Le texte doit se voir : la recherche sélectionne dans le code, pas dans l'aperçu.
-    if (vue === 'apercu') vue = 'double';
+    if (vueMontree === 'apercu') vue = 'double';
     const proposee = zone ? requeteDepuisSelection(zone.value.slice(zone.selectionStart, zone.selectionEnd)) : '';
     recherche.ouverte = true;
     if (avecRemplacement) recherche.remplacer = true;
@@ -325,7 +342,7 @@
 
   function fermerRecherche() {
     recherche.ouverte = false;
-    if (zone && vue !== 'apercu') zone.focus();
+    if (zone && vueMontree !== 'apercu') zone.focus();
   }
 
   /** Sélectionne ce résultat dans le texte et y fait défiler, sans prendre le focus à la barre. */
@@ -362,7 +379,7 @@
 
   /** Remplace le résultat sélectionné puis va au suivant ; si la sélection n'est pas un résultat, va d'abord au suivant. */
   function remplacerCourant() {
-    if (!zone || session.occupe || vue === 'apercu') return;
+    if (!zone || session.occupe || vueMontree === 'apercu') return;
     const { plages } = trouverTout(zone.value, recherche.requete, recherche);
     const plage = plages[indexSelectionne(plages, zone.selectionStart, zone.selectionEnd)];
     if (plage === undefined) {
@@ -375,7 +392,7 @@
 
   /** Remplace tous les résultats d'un coup : un seul Ctrl+Z les défait. */
   function toutRemplacer() {
-    if (!zone || session.occupe || vue === 'apercu') return;
+    if (!zone || session.occupe || vueMontree === 'apercu') return;
     const { plages, tronque } = trouverTout(zone.value, recherche.requete, recherche, MAX_REMPLACEMENTS);
     if (tronque) {
       outils.signaler(
@@ -400,10 +417,17 @@
     if (reflet && zone) reflet.scrollTop = zone.scrollTop;
   });
 
+  /** La fenêtre détachée va à la même part du parcours que le code. */
+  function suivreDefilement() {
+    if (zone) void apercu.defiler(fractionDefilement(zone.scrollTop, zone.scrollHeight, zone.clientHeight));
+  }
+
   function codeDefile() {
     if (zone && reflet) reflet.scrollTop = zone.scrollTop;
     if (zone) session.vueRetenue.defilement = zone.scrollTop;
-    if (vue !== 'double' || !zone || !cadreApercu || performance.now() < silenceCode) return;
+    if (performance.now() < silenceCode) return;
+    if (apercu.ouvert) suivreDefilement();
+    if (vueMontree !== 'double' || !zone || !cadreApercu) return;
     const part = fractionDefilement(zone.scrollTop, zone.scrollHeight, zone.clientHeight);
     const cible = positionDeFraction(part, cadreApercu.scrollHeight, cadreApercu.clientHeight);
     if (Math.abs(cible - cadreApercu.scrollTop) < 2) return;
@@ -412,7 +436,7 @@
   }
 
   function apercuDefile() {
-    if (vue !== 'double' || !zone || !cadreApercu || performance.now() < silenceApercu) return;
+    if (vueMontree !== 'double' || !zone || !cadreApercu || performance.now() < silenceApercu) return;
     const part = fractionDefilement(cadreApercu.scrollTop, cadreApercu.scrollHeight, cadreApercu.clientHeight);
     const cible = positionDeFraction(part, zone.scrollHeight, zone.clientHeight);
     if (Math.abs(cible - zone.scrollTop) < 2) return;
@@ -424,12 +448,13 @@
   function aller(cible: Titre) {
     silenceCode = performance.now() + 200;
     silenceApercu = performance.now() + 200;
-    if (zone && vue !== 'apercu') {
+    if (zone && vueMontree !== 'apercu') {
       zone.focus();
       zone.setSelectionRange(cible.debut, cible.debut);
       defilerVersPosition(zone, cible.debut);
     }
-    if (cadreApercu && vue !== 'code') {
+    void apercu.aller(cible.ligne);
+    if (cadreApercu && vueMontree !== 'code') {
       const element = cadreApercu.querySelector(`:is(h1, h2, h3, h4, h5, h6)[data-ligne="${cible.ligne}"]`);
       if (element) {
         const decalage = element.getBoundingClientRect().top - cadreApercu.getBoundingClientRect().top;
@@ -524,7 +549,7 @@
 
   <ZoneDepot texte="Dépose tes fichiers Markdown pour les ouvrir" deposer={(chemins) => chemins.length > 0 && deposer(chemins)}>
     {#if affichage.raccourcis}
-      <BarreOutils {appliquer} {blocCodeEn} desactive={vue === 'apercu'} />
+      <BarreOutils {appliquer} {blocCodeEn} desactive={vueMontree === 'apercu'} />
     {/if}
 
     <div
@@ -536,8 +561,11 @@
       <Panneau {titre} accentue>
         <div class="corps">
         <div class="entete-vues" bind:offsetHeight={hauteurEntete}>
-          <SousOnglets onglets={vues} bind:actif={vue} />
+          <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
           <div class="gestes-entete">
+            <Bouton genre="discret" petit onclick={() => void (apercu.ouvert ? apercu.rattacher() : apercu.detacher())}>
+              {apercu.ouvert ? "Rattacher l'aperçu" : "Détacher l'aperçu"}
+            </Bouton>
             <Bouton genre="discret" petit onclick={() => ouvrirRecherche(false)}>Chercher</Bouton>
             <MenuExport html={() => void exporterEnHtml()} pdf={exporterEnPdf} />
           </div>
@@ -549,7 +577,7 @@
             bind:etat={recherche}
             bind:champ={champRecherche}
             libelle={libelleRecherche}
-            desactive={session.occupe || vue === 'apercu'}
+            desactive={session.occupe || vueMontree === 'apercu'}
             total={resultats.plages.length}
             tronque={resultats.tronque}
             suivant={() => allerAuResultat(1)}
@@ -563,8 +591,8 @@
         {/if}
 
         <div class="cadre-vues">
-          <div class="vues" data-vue={vue}>
-            <div class="cadre-code" class:cache={vue === 'apercu'} style:--degagement={`${degagement}px`}>
+          <div class="vues" data-vue={vueMontree}>
+            <div class="cadre-code" class:cache={vueMontree === 'apercu'} style:--degagement={`${degagement}px`}>
               {#if surligne}
                 <div class="reflet code" aria-hidden="true" bind:this={reflet} style:--barre={`${barreDeDefilement}px`}>{#each segments as segment, i (i)}{#if segment.index === -1}{segment.texte}{:else}<mark class:courante={segment.index === resultatCourant}>{segment.texte}</mark>{/if}{/each}</div>
               {/if}
@@ -587,7 +615,7 @@
                 onscroll={codeDefile}
               ></textarea>
             </div>
-            <div class="cadre-apercu" class:cache={vue === 'code'} bind:this={cadreApercu} onscroll={apercuDefile}>
+            <div class="cadre-apercu" class:cache={vueMontree === 'code'} bind:this={cadreApercu} onscroll={apercuDefile}>
               <Apercu {blocs} {ouvrirLien} />
             </div>
           </div>
@@ -764,8 +792,10 @@
     overflow: hidden auto;
   }
 
+  /* Faute de place, les trois boutons passent ensemble sous les onglets de vue. */
   .entete-vues {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
@@ -794,6 +824,7 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
+    margin-left: auto;
   }
 
   .cadre-vues {

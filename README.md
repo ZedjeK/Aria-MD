@@ -41,6 +41,8 @@ pas de cloud, aucune télémétrie : tes fichiers ne quittent pas ton PC.
 
 - **Code, aperçu ou les deux** : côte à côte quand la fenêtre est large, l'un sous l'autre sinon. L'aperçu suit ta
   frappe et défile avec le code.
+- **L'aperçu sur un autre écran** : « Détacher l'aperçu » le met dans sa propre fenêtre, qui suit ta frappe, l'onglet
+  affiché, le défilement et le Plan. Elle retrouve sa place la fois suivante.
 - **La mise en forme d'un clic ou au clavier** : titres, gras, italique, barré, surligné, listes, tâches, citation,
   tableau, lien, séparateur, et blocs de code dans le langage choisi.
 - **Du code lisible** : l'aperçu colore 32 langages (PowerShell, Bash, Python, Rust, JavaScript, SQL, YAML…), avec un
@@ -143,6 +145,7 @@ Tout est dans `%USERPROFILE%\.Aria-MD` :
 - `recents.json` : les vingt derniers fichiers ouverts ou enregistrés, avec leur chemin complet et leur date ; l'appli
   ne rouvre sans fenêtre de Windows que ceux qui y figurent ;
 - `dossiers.json` : les huit derniers dossiers ouverts en arborescence, avec leur chemin complet, sous la même règle ;
+- `fenetre-apercu.json` : la position et la taille de la fenêtre d'aperçu détachée ;
 - `journal.json` : les 500 dernières opérations, avec le nom des documents ouverts ou enregistrés ;
 - `sauvegardes\` : avant chaque enregistrement qui remplace un fichier, une copie de l'ancien contenu (les dix
   dernières par document), à restaurer depuis la page « Journal » ; son registre `index.json` note le chemin complet
