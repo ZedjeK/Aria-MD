@@ -4,10 +4,15 @@
 // Pas de console derrière la fenêtre, sauf en débogage.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod apercu;
+mod arbre;
 mod brouillon;
 mod commandes;
 mod documents;
 mod erreur;
+mod export;
+mod liens;
+mod recents;
 
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::fichiers::TypeFichier;
@@ -41,18 +46,39 @@ fn main() {
                 commandes::ouvrir_document,
                 commandes::enregistrer_document,
                 commandes::enregistrer_document_sous,
-                commandes::nouveau_document,
+                commandes::fermer_onglet,
                 commandes::signaler_modification,
                 commandes::enregistrer_brouillon,
-                commandes::lire_brouillon,
+                commandes::lire_brouillons,
                 commandes::effacer_brouillon,
+                commandes::lire_recents,
+                commandes::ouvrir_recent,
+                commandes::vider_recents,
+                commandes::ouvrir_dossier,
+                commandes::lister_dossier,
+                commandes::ouvrir_dans_dossier,
+                commandes::fermer_dossier,
+                commandes::resoudre_lien,
+                commandes::ouvrir_lien,
+                commandes::exporter_html,
+                commandes::lire_dossiers,
+                commandes::ouvrir_dossier_retenu,
+                apercu::detacher_apercu,
+                apercu::rattacher_apercu,
+                apercu::envoyer_apercu,
+                apercu::defiler_apercu,
+                apercu::aller_dans_apercu,
+                apercu::lire_apercu,
+                apercu::suivre_lien_apercu,
             ],
         )
         .types_de_fichiers(TYPES)
         .preparer(|constructeur| {
             constructeur
                 .manage(commandes::Courant::default())
+                .manage(apercu::Detache::default())
                 .on_window_event(commandes::a_la_fermeture)
+                .on_window_event(apercu::a_l_evenement)
         })
         .empecher_mise_a_jour(commandes::empecher_la_mise_a_jour),
     );

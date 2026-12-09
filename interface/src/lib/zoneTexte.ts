@@ -39,11 +39,12 @@ const PROPRIETES_DU_TEXTE = [
 ] as const;
 
 /**
- * Fait défiler la zone pour que la position soit visible, au tiers de sa hauteur. La hauteur d'une ligne ne suffit pas :
+ * Fait défiler la zone pour que la position soit visible, au tiers de sa hauteur (ou plus bas : `marge` est la hauteur, en
+ * haut de la zone, qu'une fenêtre posée par-dessus recouvre). La hauteur d'une ligne ne suffit pas :
  * les lignes longues passent à la ligne. On mesure donc le texte jusqu'à la position dans une copie cachée, de même
  * largeur et de même police.
  */
-export function defilerVersPosition(zone: HTMLTextAreaElement, position: number): void {
+export function defilerVersPosition(zone: HTMLTextAreaElement, position: number, marge = 0): void {
   const style = getComputedStyle(zone);
   const copie = document.createElement('div');
   for (const propriete of PROPRIETES_DU_TEXTE) copie.style[propriete] = style[propriete];
@@ -63,5 +64,6 @@ export function defilerVersPosition(zone: HTMLTextAreaElement, position: number)
   document.body.append(copie);
   const hauteur = repere.offsetTop;
   copie.remove();
-  zone.scrollTop = Math.max(0, hauteur - zone.clientHeight / 3);
+  const depuisLeHaut = Math.min(Math.max(zone.clientHeight / 3, marge), zone.clientHeight - 30);
+  zone.scrollTop = Math.max(0, hauteur - depuisLeHaut);
 }

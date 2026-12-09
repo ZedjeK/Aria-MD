@@ -1,0 +1,11 @@
+{
+  "identifier": "apercu",
+  "description": "La fenêtre de l'aperçu détaché : lire ce qu'elle doit montrer, signaler un clic sur un lien, écouter les événements. Elle n'ouvre ni n'écrit aucun fichier ; son cadre est celui de Windows.",
+  "windows": ["apercu"],
+  "permissions": [
+    "allow-lire-apercu",
+    "allow-suivre-lien-apercu",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

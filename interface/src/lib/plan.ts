@@ -128,6 +128,37 @@ export function clesRepliables(titres: Titre[]): string[] {
   return cles;
 }
 
+/**
+ * Les clés à replier pour ne montrer que les titres jusqu'au niveau demandé (1 : les titres de premier niveau seuls ;
+ * 2 : et leurs sous-titres…). Tout titre de ce niveau ou plus profond qui a des sous-titres est replié : en dépliant
+ * l'un d'eux, on retrouve ses enfants repliés à leur tour, comme un tiroir qu'on ouvre niveau par niveau.
+ */
+export function clesJusquAuNiveau(titres: Titre[], niveau: number): string[] {
+  const cles: string[] = [];
+  for (let i = 0; i < titres.length; i += 1) {
+    if ((titres[i]?.niveau ?? 0) >= niveau && aDesSousTitres(titres, i)) cles.push(cleDeTitre(titres, i));
+  }
+  return cles;
+}
+
+/** Les replis actuels correspondent-ils exactement à ceux de ce niveau ? Sert à marquer le bouton du niveau montré. */
+export function niveauMontre(titres: Titre[], replies: ReadonlySet<string>, niveau: number): boolean {
+  const attendues = clesJusquAuNiveau(titres, niveau);
+  return attendues.length === replies.size && attendues.every((cle) => replies.has(cle));
+}
+
+/**
+ * Le seul niveau à allumer parmi les boutons H1 à H6, ou `null` si les replis ne correspondent à aucun. Quand rien n'est
+ * replié, c'est H6 (tout est montré) : plusieurs niveaux se valent sur un document peu profond, on n'en allume qu'un.
+ */
+export function niveauAllume(titres: Titre[], replies: ReadonlySet<string>): number | null {
+  if (replies.size === 0) return 6;
+  for (let niveau = 1; niveau <= 6; niveau += 1) {
+    if (niveauMontre(titres, replies, niveau)) return niveau;
+  }
+  return null;
+}
+
 /** Le texte sans majuscules ni accents : « Écrire » est trouvé par « ecrire ». */
 export function normaliser(texte: string): string {
   return texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

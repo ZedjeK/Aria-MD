@@ -41,22 +41,36 @@ pas de cloud, aucune télémétrie : tes fichiers ne quittent pas ton PC.
 
 - **Code, aperçu ou les deux** : côte à côte quand la fenêtre est large, l'un sous l'autre sinon. L'aperçu suit ta
   frappe et défile avec le code.
+- **L'aperçu sur un autre écran** : « Détacher l'aperçu » le met dans sa propre fenêtre, qui suit ta frappe, l'onglet
+  affiché, le défilement et le Plan. Elle retrouve sa place la fois suivante.
 - **La mise en forme d'un clic ou au clavier** : titres, gras, italique, barré, surligné, listes, tâches, citation,
   tableau, lien, séparateur, et blocs de code dans le langage choisi.
 - **Du code lisible** : l'aperçu colore 32 langages (PowerShell, Bash, Python, Rust, JavaScript, SQL, YAML…), avec un
   bouton « Copier » sur chaque bloc.
-- **Un plan cliquable** : chaque titre amène le code et l'aperçu dessus. Le plan se cherche, se replie par niveau et se
+- **Un plan cliquable** : chaque titre amène le code et l'aperçu dessus. Le plan se cherche, se replie titre par titre ou jusqu'à un niveau (H1 à H6) et se
   numérote (1, 1.1, 1.2…).
 - **Rien ne se perd** : avant chaque enregistrement qui remplace un fichier, l'appli garde une copie de l'ancien
-  contenu, à restaurer depuis la page « Journal ». Le texte non enregistré est gardé en brouillon, à récupérer si
-  l'appli s'est arrêtée avant l'enregistrement.
-- **Tes fichiers, à ta façon** : ouvre-les par la fenêtre « Ouvrir », par glisser-déposer, ou depuis l'Explorateur si
-  tu associes les `.md` à Aria MD (dans les Paramètres, case décochée d'office).
+  contenu, à restaurer depuis la page « Journal ». Le texte non enregistré de chaque onglet est gardé en brouillon, à
+  récupérer si l'appli s'est arrêtée avant l'enregistrement.
+- **Plusieurs documents à la fois** : chaque fichier s'ouvre dans son onglet, avec un point quand il a des modifications
+  non enregistrées. Chaque onglet retrouve sa vue, son plan et sa position de lecture.
+- **Export en HTML et en PDF** : « Exporter ▾ », puis « Page HTML » écrit une page autonome (un seul fichier, code coloré, sans script),
+  « PDF » (Ctrl+P) ouvre l'impression de Windows, d'où « Enregistrer au format PDF » fait le fichier.
+- **Des documents qui se suivent** : dans l'aperçu, un lien comme `[voir](autre.md)` ouvre l'autre document dans un
+  onglet. Il part du dossier du document et ne sort pas de ce dossier (ni du dossier ouvert, si le document y est).
+- **Chercher et remplacer** : Ctrl+F cherche dans le texte (résultats surlignés, compte, suivant et précédent), Ctrl+H
+  remplace un résultat ou tous d'un coup, avec les options « Aa » (casse) et « Mot » (mot entier).
+- **Un dossier en arborescence** : dans le menu de gauche (section « Fichiers »), le sélecteur de dossier montre ses
+  sous-dossiers et ses documents Markdown (`.md`, `.markdown`). Un sous-dossier se déplie d'un clic, un document
+  s'ouvre dans un onglet, et celui de l'onglet affiché est repéré dans l'arbre.
+- **Tes fichiers, à ta façon** : ouvre-les par la fenêtre « Ouvrir » (plusieurs d'un coup), par glisser-déposer, depuis
+  la fenêtre « Récents » (les vingt derniers fichiers, avec leur date), ou depuis l'Explorateur si tu associes les `.md` à Aria MD (dans les
+  Paramètres, case décochée d'office).
 - **Sobre** : un exe de 6 Mo, 235 Mo de mémoire au repos (WebView2 compris), une fenêtre affichée en moins d'une
   seconde. Mesuré sur un seul poste Windows 11, avec la version 0.2.1.
 
 Ce qu'il ne fait pas, par choix : pas d'édition « WYSIWYG », pas de synchronisation en ligne, pas d'export vers
-d'autres formats.
+d'autres formats que HTML et PDF.
 
 ## Avant de commencer
 
@@ -109,7 +123,12 @@ en forme sont dans la barre du haut.
 | Geste | Clavier |
 | --- | --- |
 | Enregistrer, enregistrer sous | Ctrl+S, Ctrl+Maj+S |
-| Ouvrir, nouveau document | Ctrl+O, Ctrl+N |
+| Ouvrir, nouveau document (nouvel onglet) | Ctrl+O, Ctrl+N |
+| Fermer l'onglet | Ctrl+W |
+| Onglet suivant, précédent | Ctrl+Tab, Ctrl+Maj+Tab (ou Ctrl+PageSuivante, Ctrl+PagePrécédente) |
+| Chercher, chercher et remplacer | Ctrl+F, Ctrl+H |
+| Imprimer, enregistrer en PDF | Ctrl+P |
+| Résultat suivant, précédent | Entrée ou F3, Maj+Entrée ou Maj+F3 |
 | Gras, italique, souligné, code, lien | Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+E, Ctrl+K |
 | Titre 1 à 6, retirer le titre | Ctrl+1 à Ctrl+6, Ctrl+0 |
 
@@ -123,15 +142,19 @@ Les autres raccourcis sont dans l'infobulle de chaque bouton.
 Tout est dans `%USERPROFILE%\.Aria-MD` :
 
 - `reglages.json` : tes réglages ;
+- `recents.json` : les vingt derniers fichiers ouverts ou enregistrés, avec leur chemin complet et leur date ; l'appli
+  ne rouvre sans fenêtre de Windows que ceux qui y figurent ;
+- `dossiers.json` : les huit derniers dossiers ouverts en arborescence, avec leur chemin complet, sous la même règle ;
+- `fenetre-apercu.json` : la position et la taille de la fenêtre d'aperçu détachée ;
 - `journal.json` : les 500 dernières opérations, avec le nom des documents ouverts ou enregistrés ;
 - `sauvegardes\` : avant chaque enregistrement qui remplace un fichier, une copie de l'ancien contenu (les dix
   dernières par document), à restaurer depuis la page « Journal » ; son registre `index.json` note le chemin complet
-  d'où vient chaque copie. Aussi le brouillon du texte non enregistré (`brouillon\`) et la version précédente de
+  d'où vient chaque copie. Aussi les brouillons du texte non enregistré, un par onglet (`brouillon\`), et la version précédente de
   l'appli ;
 - `cache\` : données de l'interface, recréées au besoin ;
 - `programme\` : l'appli installée.
 
-Supprimer ce dossier efface tes réglages, tes copies et ton brouillon. Tes fichiers `.md`, eux, restent où tu les as
+Supprimer ce dossier efface tes réglages, tes listes de fichiers et de dossiers récents, tes copies et tes brouillons. Tes fichiers `.md`, eux, restent où tu les as
 mis. Pour retirer l'appli, passe d'abord par « Désinstaller ».
 
 ## Désinstaller
@@ -162,6 +185,16 @@ Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
 
 - Fichiers en UTF-8 de moins de 10 Mo seulement : un autre encodage est refusé plutôt que converti en silence.
 - Un fichier qui mélange les fins de ligne LF et CRLF est signalé, puis unifié à l'enregistrement.
+- Les liens de l'aperçu ne s'ouvrent que s'ils mènent à un document Markdown voisin : une adresse du web, un chemin
+  absolu, un lien vers un document hors du dossier ou vers un autre type de fichier ne mène nulle part. La section d'un
+  lien (`autre.md#titre`) est ignorée : le document s'ouvre en haut.
+- L'export HTML n'embarque pas les images : elles sont remplacées par leur texte alternatif, comme dans l'aperçu. Le
+  PDF passe par la fenêtre d'impression de Windows : ses réglages (marges, en-têtes, taille du papier) sont les siens.
+- La recherche est littérale (pas d'expression régulière) et se tape sur une seule ligne : elle ne trouve pas un
+  passage qui s'étend sur plusieurs lignes. Elle ne passe pas sur les accents (« ete » ne trouve pas « été »).
+- L'arborescence d'un dossier ne montre ni les éléments cachés (nom qui commence par un point), ni `node_modules`, ni
+  les fichiers qui ne sont pas du Markdown, et elle ne suit pas les liens (symboliques ou jonctions). Elle montre mille
+  éléments au plus par dossier, et aucun dossier ne se rouvre seul au lancement : il se choisit dans le sélecteur.
 - La coloration d'un bloc sans langage est une supposition, marquée « détecté » ; un code dans une phrase n'est presque
   jamais coloré.
 - Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas d'où il vient. La provenance repose

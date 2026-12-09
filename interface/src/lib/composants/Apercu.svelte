@@ -4,14 +4,20 @@
   chargé depuis un document : ni image, ni adresse, ni HTML.
 -->
 <script lang="ts">
+  import { poserOuvrirLien, type OuvrirLien } from '../contexteLiens';
   import type { Bloc } from '../markdown';
   import BlocMd from './BlocMd.svelte';
 
   interface Props {
     blocs: Bloc[];
+    /** Ouvre le document qu'un lien relatif désigne. */
+    ouvrirLien: OuvrirLien;
   }
 
-  let { blocs }: Props = $props();
+  let { blocs, ouvrirLien }: Props = $props();
+
+  // Les liens sont dessinés bien plus bas : ils retrouvent la fonction par le contexte. Elle est lue au clic, pas au montage.
+  poserOuvrirLien((chemin) => ouvrirLien(chemin));
 </script>
 
 <div class="rendu">
@@ -210,6 +216,21 @@
   .rendu :global(.lien) {
     color: var(--cyan);
     text-decoration: underline;
+  }
+
+  /* Un lien vers un autre document est un bouton, pour s'atteindre au clavier : il garde l'allure d'un lien. */
+  .rendu :global(button.lien-document) {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  .rendu :global(button.lien-document:hover) {
+    color: var(--texte);
   }
 
   .rendu :global(.image) {
