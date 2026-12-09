@@ -50,7 +50,9 @@ describe('la page exportée', () => {
 describe('le texte', () => {
   it('échappe tout ce qui pourrait devenir une balise', () => {
     const html = corps('Du <script>alert(1)</script> & des "guillemets" et <b>gras</b>');
-    expect(html).not.toMatch(/<script|<b>/);
+    // Quelle que soit la casse : le navigateur lit `<SCRIPT>` comme `<script>`.
+    expect(html.toLowerCase()).not.toContain('<script');
+    expect(html.toLowerCase()).not.toContain('<b>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; des &quot;guillemets&quot;');
   });
 
