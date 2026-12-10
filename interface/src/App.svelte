@@ -29,6 +29,7 @@
     ecouterFermeture,
     effacerBrouillon,
     lireBrouillons,
+    reglerTailleMinimale,
     resoudreLien,
     type BrouillonRetrouve,
   } from './lib/api';
@@ -86,6 +87,13 @@
   const onglets = new Onglets((id) => new Session(id, signaler, () => void recents.charger()));
   // Ce que l'éditeur montre autour du texte : il vit ici, comme les documents, pour que le menu et la page le partagent.
   const affichage = new Affichage();
+  // La plus petite taille de la fenêtre suit les panneaux affichés, une fois le choix gardé relu : avant, elle
+  // s'agrandirait pour des panneaux que l'utilisateur avait repliés.
+  let affichageRelu = $state(false);
+  $effect(() => {
+    if (!affichageRelu) return;
+    reglerTailleMinimale(affichage.plan, affichage.raccourcis).catch((e: unknown) => signaler(messageErreur(e), true));
+  });
   // La fenêtre d'aperçu détachée : son état vit ici, la page « Éditeur » est détruite à chaque changement d'onglet.
   const apercu = new ApercuDetache(signaler);
 
@@ -139,6 +147,7 @@
       } catch (e) {
         signaler(`Le choix d'affichage n'a pas pu être relu : ${messageErreur(e)}`, true);
       }
+      affichageRelu = true;
       try {
         const trouves = await lireBrouillons();
         // Un texte tout effacé ne vaut pas d'être proposé : son brouillon s'en va sans bruit.
@@ -525,8 +534,10 @@
     font-size: 11px;
   }
 
+  /* Côte à côte : les deux restent visibles dans une fenêtre basse. */
   .bascules {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding: 6px 16px 0;
   }

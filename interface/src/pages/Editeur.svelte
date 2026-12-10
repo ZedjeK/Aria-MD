@@ -632,10 +632,10 @@
             {lignes > 1 ? 'lignes' : 'ligne'} · {libelleFins(session.finsDeLigne)}{session.chemin ? ` · ${session.chemin}` : ''}
           </p>
           <div class="actions">
-            <Bouton genre="discret" desactive={session.occupe} onclick={nouveau}>Nouveau</Bouton>
-            <Bouton desactive={session.occupe} onclick={ouvrir}>Ouvrir</Bouton>
-            <Bouton desactive={session.occupe} onclick={() => void session.enregistrerSous()}>Enregistrer sous</Bouton>
-            <Bouton genre="principal" desactive={session.occupe} onclick={() => void session.enregistrer()}>
+            <Bouton genre="discret" petit desactive={session.occupe} onclick={nouveau}>Nouveau</Bouton>
+            <Bouton petit desactive={session.occupe} onclick={ouvrir}>Ouvrir</Bouton>
+            <Bouton petit desactive={session.occupe} onclick={() => void session.enregistrerSous()}>Enregistrer sous</Bouton>
+            <Bouton genre="principal" petit desactive={session.occupe} onclick={() => void session.enregistrer()}>
               Enregistrer
             </Bouton>
           </div>
@@ -699,13 +699,16 @@
     white-space: nowrap;
   }
 
-  /* Toute la hauteur libre ; sous ce plancher, la page défile plutôt que d'écraser le texte. */
+  /*
+    Toute la hauteur libre. Aucun min-height: 0 sur la chaîne qui mène au texte : le plancher des vues (.cadre-vues)
+    remonte jusqu'ici, et la page défile quand la fenêtre est trop basse, au lieu d'écraser le texte et de faire
+    chevaucher les boutons.
+  */
   .editeur {
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
     gap: 8px;
-    min-height: 480px;
   }
 
   .editeur > :global(.zone) {
@@ -713,7 +716,6 @@
     flex: 1;
     flex-direction: column;
     gap: 10px;
-    min-height: 0;
   }
 
   .espace {
@@ -721,9 +723,8 @@
     flex: 1;
     /* Réglée à la main (--largeur-plan), la largeur du Plan ne prend jamais plus de 60 % de la zone. */
     grid-template-columns: minmax(0, 1fr) min(var(--largeur-plan, clamp(230px, 20%, 340px)), 60%);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 12px;
-    min-height: 0;
   }
 
   .espace.sans-plan {
@@ -775,6 +776,9 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+  }
+
+  .plan > :global(.panneau) {
     min-height: 0;
   }
 
@@ -782,14 +786,30 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-height: 0;
     padding: 12px 14px;
   }
 
+  .plan :global(.panneau > .dedans) {
+    min-height: 0;
+  }
+
+  /* L'onglet dit déjà le nom du document : le titre du panneau ne reste que pour les lecteurs d'écran. */
+  .espace > :global(.panneau > .dedans > h3) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Sa hauteur ne compte pas dans celle de la page : un long plan défile dans son panneau. */
   .liste {
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
     overflow: hidden auto;
+    contain: size;
   }
 
   /* Faute de place, les trois boutons passent ensemble sous les onglets de vue. */
@@ -808,7 +828,6 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-height: 0;
   }
 
   .flottant {
@@ -827,12 +846,13 @@
     margin-left: auto;
   }
 
+  /* Le plancher du texte. « size » : le contenu, même long, ne compte pas dans la hauteur de la page. */
   .cadre-vues {
     display: flex;
-    flex: 1;
+    flex: 1 1 0;
     flex-direction: column;
-    min-height: 0;
-    container-type: inline-size;
+    min-height: 220px;
+    container-type: size;
   }
 
   /* Une vue seule remplit la place ; en vue Double, le code et l'aperçu sont l'un sous l'autre, ou côte à côte si la zone est large. */
@@ -952,7 +972,12 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 12px;
+    gap: 8px;
     margin-left: auto;
+  }
+
+  /* Resserrés pour tenir sur une rangée sous le texte. */
+  .actions :global(.bouton) {
+    padding: 0 14px;
   }
 </style>

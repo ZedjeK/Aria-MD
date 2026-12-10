@@ -33,6 +33,7 @@ const COMMANDES_APPLI: &[&str] = &[
     "aller_dans_apercu",
     "lire_apercu",
     "suivre_lien_apercu",
+    "regler_taille_minimale",
 ];
 
 fn main() {
