@@ -134,7 +134,7 @@ en forme sont dans la barre du haut.
 
 Les autres raccourcis sont dans l'infobulle de chaque bouton.
 
-À partir de la version qui suivra la 0.2.1 : dans la zone de texte, Entrée continue une liste (et l'arrête sur un
+Dans la zone de texte, Entrée continue une liste (et l'arrête sur un
 élément vide), Tab indente et Maj+Tab retire l'indentation. Pour quitter la zone au clavier : Échap, puis Tab.
 
 ## Où sont tes données
