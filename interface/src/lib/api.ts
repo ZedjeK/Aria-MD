@@ -177,6 +177,10 @@ export interface LienDApercu {
   lien: string;
 }
 
+/** Règle la plus petite taille de la fenêtre selon les panneaux affichés ; plus petite, elle s'agrandit. */
+export const reglerTailleMinimale = (plan: boolean, outils: boolean): Promise<void> =>
+  invoke<void>('regler_taille_minimale', { plan, outils });
+
 /** Ouvre la fenêtre d'aperçu, ou la ramène au premier plan. */
 export const detacherApercu = (): Promise<void> => invoke<void>('detacher_apercu');
 

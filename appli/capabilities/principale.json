@@ -27,6 +27,7 @@
     "allow-rattacher-apercu",
     "allow-envoyer-apercu",
     "allow-defiler-apercu",
-    "allow-aller-dans-apercu"
+    "allow-aller-dans-apercu",
+    "allow-regler-taille-minimale"
   ]
 }

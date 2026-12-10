@@ -13,6 +13,7 @@ mod erreur;
 mod export;
 mod liens;
 mod recents;
+mod taille;
 
 use aria_coeur::fenetre::{self, Appli};
 use aria_coeur::fichiers::TypeFichier;
@@ -70,6 +71,7 @@ fn main() {
                 apercu::aller_dans_apercu,
                 apercu::lire_apercu,
                 apercu::suivre_lien_apercu,
+                taille::regler_taille_minimale,
             ],
         )
         .types_de_fichiers(TYPES)

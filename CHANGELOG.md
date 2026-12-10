@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Dans une petite fenêtre, les boutons ne se chevauchent plus : la page défile quand la place manque, et le code comme l’aperçu gardent une hauteur lisible. Les boutons sous le texte tiennent sur moins de rangées, et le nom du document n’est plus répété au-dessus de lui.
+- La fenêtre a une taille minimale qui suit les panneaux affichés : 1100 × 750 avec la barre d’outils, 900 × 620 avec le Plan seul, 900 × 600 sans les deux, jamais plus que l’écran. Elle s’agrandit d’elle-même quand un panneau se rouvre. Les boutons « Plan » et « Outils » du menu sont côte à côte.
+
 ## 0.3.0 - 2026-12-10
 
 ### Ajouté

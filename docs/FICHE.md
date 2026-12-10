@@ -27,6 +27,7 @@ jour quand l'appli change.
 | Prochaine version : objectif | passer sur le socle partagé sans perdre une fonction de la 0.1.0 |
 | Non-objectifs | pas d'édition « WYSIWYG », pas de synchronisation en ligne, pas d'export vers d'autres formats que HTML et PDF |
 | Plateformes | Windows 11 et Windows 10 22H2, en x64 |
+| Fenêtre principale | taille minimale selon les panneaux affichés (`appli/src/taille.rs`), bornée à l’écran : 1100 × 750 avec la barre d’outils, 900 × 620 avec le Plan seul, 900 × 600 sans les deux, la plus petite fenêtre du contrat |
 | Budget | exe de 8 Mo au plus (relevé dans `BUILDINFO.txt`), mémoire au repos de 350 Mo au plus, processus WebView2 compris, ouverture en 3 s au plus (relevés dans la recette) |
 
 Les lignes « à renseigner » se complètent avant la première ligne de code.
