@@ -5,6 +5,8 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 0.3.1 - 2026-12-10
+
 ### Corrigé
 
 - Dans une petite fenêtre, les boutons ne se chevauchent plus : la page défile quand la place manque, et le code comme l’aperçu gardent une hauteur lisible. Les boutons sous le texte tiennent sur moins de rangées, et le nom du document n’est plus répété au-dessus de lui.
