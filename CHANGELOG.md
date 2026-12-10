@@ -5,8 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 0.3.0 - 2026-12-10
+
 ### Ajouté
 
+- Dans la zone de texte, Entrée continue une liste (et l’arrête sur un élément vide), Tab indente et Maj+Tab retire l’indentation ; Échap puis Tab quitte la zone au clavier. Le nombre de mots s’affiche sous le texte.
 - L’aperçu se détache dans sa propre fenêtre (bouton « Détacher l’aperçu »), à poser sur un second écran ou à côté de l’éditeur : la fenêtre principale ne montre alors que le code. L’aperçu détaché suit la frappe, l’onglet affiché, le défilement du code et les clics dans le Plan ; un lien vers un autre document l’ouvre dans un onglet. Sa fenêtre est une fenêtre de Windows ordinaire (réduire, agrandir, redimensionner) ; sa place est gardée dans `fenetre-apercu.json`, dans le dossier de données. Elle se rattache par sa croix, par « Rattacher l’aperçu » ou en choisissant « Aperçu » ou « Double », se ferme avec l’appli et ne se rouvre pas seule au lancement.
 - Le menu latéral a une option « Affichage » : deux boutons, Plan et Outils, qui se colorient quand ils sont actifs, pour replier le Plan et la barre d’outils de mise en forme et laisser toute la place au texte. Le choix est gardé d’un lancement à l’autre.
 - Le Plan s’élargit ou se rétrécit à la souris (poignée entre le texte et lui) ou au clavier (flèches gauche et droite, Maj pour de grands pas) ; un double-clic lui rend sa largeur d’origine. La largeur est gardée d’un lancement à l’autre.
