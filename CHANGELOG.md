@@ -5,6 +5,11 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Ajouté
+
+- Un petit bouton, collé à l’onglet « Double », change le sens de cette vue : le code et l’aperçu côte à côte, ou l’un sous l’autre. Sans choix de ta part, le sens suit la largeur de la fenêtre comme avant.
+- La dernière vue choisie (Code, Aperçu ou Double) et le sens de la vue Double sont gardés d’un lancement à l’autre, et un onglet neuf s’ouvre dans cette vue.
+
 ## 0.3.2 - 2026-12-11
 
 ### Modifié

@@ -33,11 +33,12 @@
     type Action,
     type Edition,
   } from '../lib/formatage';
-  import type { Affichage } from '../lib/affichage.svelte.js';
+  import { vueGardee, type Affichage } from '../lib/affichage.svelte.js';
   import type { ApercuDetache } from '../lib/apercuDetache.svelte.js';
   import { LARGEUR_PLAN_MAX, LARGEUR_PLAN_MIN, borner, largeurDepuisPointeur } from '../lib/largeurPlan';
   import { analyser } from '../lib/markdown';
   import { extraireTitres, ligneDuCurseur, titreCourant, type Titre } from '../lib/plan';
+  import { sensMontre, sensOppose } from '../lib/sensDouble';
   import {
     decouper,
     editionRemplacer,
@@ -172,10 +173,24 @@
     }
   }
 
-  /** Choisir « Aperçu » ou « Double » rattache l'aperçu : il revient dans la fenêtre. */
+  /**
+   * Choisir « Aperçu » ou « Double » rattache l'aperçu : il revient dans la fenêtre. Le choix est aussi gardé : un onglet
+   * neuf, et l'appli au prochain lancement, s'ouvrent dans cette vue.
+   */
   function choisirVue(choisie: string) {
     vue = choisie;
     if (apercu.ouvert && choisie !== 'code') void apercu.rattacher();
+    const gardee = vueGardee(choisie);
+    if (gardee !== null && gardee !== affichage.vue) {
+      affichage.vue = gardee;
+      garderAffichage();
+    }
+  }
+
+  /** Le bouton du sens : la vue Double passe de côte à côte à l'un sous l'autre, ou l'inverse ; le choix est gardé. */
+  function changerSens() {
+    affichage.sensDouble = sensOppose(sensVu);
+    garderAffichage();
   }
 
   const vues = [
@@ -194,6 +209,14 @@
   let vue = $state('double');
   /** La vue à l'écran : le seul code tant que l'aperçu est détaché ; `vue` reste celle de l'onglet, pour son retour. */
   const vueMontree = $derived(apercu.ouvert ? 'code' : vue);
+  /** La largeur de la zone des vues : sans choix de l'utilisateur, elle décide du sens de la vue Double. */
+  let largeurVues = $state(0);
+  /** Le sens de la vue Double à l'écran : côte à côte ou l'un sous l'autre. */
+  const sensVu = $derived(sensMontre(affichage.sensDouble, largeurVues));
+  /** Ce que fait le bouton du sens, dit comme une action : c'est son nom pour les lecteurs d'écran et son infobulle. */
+  const libelleSens = $derived(
+    sensVu === 'cote' ? "Mettre le code et l'aperçu l'un sous l'autre" : "Mettre le code et l'aperçu côte à côte",
+  );
   /** Le plan garde sa recherche, ses replis et ses numéros quand on le masque. */
   let recherchePlan = $state('');
   let repliesPlan = $state<ReadonlySet<string>>(new Set());
@@ -562,7 +585,23 @@
       <Panneau {titre} accentue titreCache>
         <div class="corps">
         <div class="entete-vues" bind:offsetHeight={hauteurEntete}>
-          <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
+          <div class="vues-et-sens">
+            <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
+            {#if vueMontree === 'double'}
+              <!-- Discret, collé à l'onglet « Double » : l'icône montre la disposition que le clic donne. -->
+              <button type="button" class="sens" aria-label={libelleSens} title={libelleSens} onclick={changerSens}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  {#if sensVu === 'cote'}
+                    <rect x="2" y="2" width="12" height="5" />
+                    <rect x="2" y="9" width="12" height="5" />
+                  {:else}
+                    <rect x="2" y="2" width="5" height="12" />
+                    <rect x="9" y="2" width="5" height="12" />
+                  {/if}
+                </svg>
+              </button>
+            {/if}
+          </div>
           <div class="gestes-entete">
             <Bouton genre="discret" petit onclick={() => void (apercu.ouvert ? apercu.rattacher() : apercu.detacher())}>
               {apercu.ouvert ? "Rattacher l'aperçu" : "Détacher l'aperçu"}
@@ -591,8 +630,8 @@
           </div>
         {/if}
 
-        <div class="cadre-vues">
-          <div class="vues" data-vue={vueMontree}>
+        <div class="cadre-vues" bind:clientWidth={largeurVues}>
+          <div class="vues" data-vue={vueMontree} data-sens={sensVu}>
             <div class="cadre-code" class:cache={vueMontree === 'apercu'} style:--degagement={`${degagement}px`}>
               {#if surligne}
                 <div class="reflet code" aria-hidden="true" bind:this={reflet} style:--barre={`${barreDeDefilement}px`}>{#each segments as segment, i (i)}{#if segment.index === -1}{segment.texte}{:else}<mark class:courante={segment.index === resultatCourant}>{segment.texte}</mark>{/if}{/each}</div>
@@ -819,6 +858,44 @@
     width: min(470px, 100%);
   }
 
+  /* Les onglets de vue et, collé à « Double », le petit bouton du sens. Il ne passe pas à la ligne sans eux. */
+  .vues-et-sens {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .sens {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    padding: 0;
+    border: 1px solid var(--ligne);
+    background: transparent;
+    color: var(--texte-2);
+    cursor: pointer;
+  }
+
+  .sens svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+  }
+
+  .sens:hover {
+    border-color: var(--bleu);
+    color: var(--texte);
+  }
+
+  .sens:focus-visible {
+    outline: none;
+    border-color: var(--ambre);
+    color: var(--ambre);
+  }
+
   .gestes-entete {
     display: flex;
     flex-wrap: wrap;
@@ -836,7 +913,10 @@
     container-type: size;
   }
 
-  /* Une vue seule remplit la place ; en vue Double, le code et l'aperçu sont l'un sous l'autre, ou côte à côte si la zone est large. */
+  /*
+    Une vue seule remplit la place ; en vue Double, le code et l'aperçu sont l'un sous l'autre (data-sens="dessous") ou
+    côte à côte (data-sens="cote"). La page choisit le sens : celui du bouton, sinon celui que la largeur de la zone permet.
+  */
   .vues {
     display: grid;
     flex: 1;
@@ -846,15 +926,13 @@
     min-height: 0;
   }
 
-  .vues[data-vue='double'] {
+  .vues[data-vue='double'][data-sens='dessous'] {
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
-  @container (min-width: 900px) {
-    .vues[data-vue='double'] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: minmax(0, 1fr);
-    }
+  .vues[data-vue='double'][data-sens='cote'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .cache {

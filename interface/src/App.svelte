@@ -84,9 +84,14 @@
   /** La fenêtre des fichiers récents est ouverte. */
   let recentsOuverts = $state(false);
   // Les documents ouverts : ils vivent ici, pour que la page puisse changer sans les perdre.
-  const onglets = new Onglets((id) => new Session(id, signaler, () => void recents.charger()));
   // Ce que l'éditeur montre autour du texte : il vit ici, comme les documents, pour que le menu et la page le partagent.
   const affichage = new Affichage();
+  // Un onglet neuf s'ouvre dans la vue que l'utilisateur a choisie en dernier.
+  const onglets = new Onglets((id) => {
+    const session = new Session(id, signaler, () => void recents.charger());
+    session.vueRetenue.vue = affichage.vue;
+    return session;
+  });
   // La plus petite taille de la fenêtre suit les panneaux affichés, une fois le choix gardé relu : avant, elle
   // s'agrandirait pour des panneaux que l'utilisateur avait repliés.
   let affichageRelu = $state(false);
@@ -147,6 +152,9 @@
       } catch (e) {
         signaler(`Le choix d'affichage n'a pas pu être relu : ${messageErreur(e)}`, true);
       }
+      // Le premier onglet est né avant la relecture des réglages : il prend lui aussi la vue retenue (la page n'est montrée
+      // qu'ensuite, voir `affichageRelu`, donc elle ne l'a pas encore lue).
+      for (const ouvert of onglets.liste) ouvert.vueRetenue.vue = affichage.vue;
       affichageRelu = true;
       try {
         const trouves = await lireBrouillons();
@@ -426,6 +434,7 @@
       />
       <!-- Chaque onglet a sa propre page : elle se retrouve comme on l'a laissée (vue, Plan, défilement, sélection). -->
       {#key onglets.actif.id}
+        {#if affichageRelu}
         <Editeur
           session={onglets.actif}
           {affichage}
@@ -441,6 +450,7 @@
           ouvrirLien={(lien) => void ouvrirLien(onglets.actif, lien)}
           bloque={cible !== null || brouillonRetrouve !== null || recentsOuverts}
         />
+        {/if}
       {/key}
     {/if}
   {/snippet}

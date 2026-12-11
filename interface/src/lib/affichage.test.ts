@@ -54,7 +54,44 @@ describe('Affichage : réglages gardés', () => {
   it("donne l'état à écrire dans les réglages", () => {
     const affichage = new Affichage();
     affichage.basculerPlan();
-    expect(affichage.instantane()).toEqual({ plan: false, raccourcis: true, largeurPlan: null });
+    expect(affichage.instantane()).toEqual({
+      plan: false,
+      raccourcis: true,
+      largeurPlan: null,
+      vue: 'double',
+      sensDouble: null,
+    });
+  });
+});
+
+describe('Affichage : vue et sens de la vue Double', () => {
+  it('ouvre en vue Double, dont le sens suit la largeur', () => {
+    const affichage = new Affichage();
+    expect(affichage.vue).toBe('double');
+    expect(affichage.sensDouble).toBeNull();
+  });
+
+  it('reprend la vue et le sens gardés', () => {
+    const affichage = new Affichage();
+    affichage.charger({ affichage: { vue: 'code', sensDouble: 'dessous' } });
+    expect(affichage.vue).toBe('code');
+    expect(affichage.sensDouble).toBe('dessous');
+  });
+
+  it('ignore une vue ou un sens illisibles', () => {
+    for (const illisible of ['gauche', 3, null, {}]) {
+      const affichage = new Affichage();
+      affichage.charger({ affichage: { vue: illisible, sensDouble: illisible } });
+      expect(affichage.vue).toBe('double');
+      expect(affichage.sensDouble).toBeNull();
+    }
+  });
+
+  it('écrit la vue et le sens dans l’état à garder', () => {
+    const affichage = new Affichage();
+    affichage.vue = 'apercu';
+    affichage.sensDouble = 'cote';
+    expect(affichage.instantane()).toMatchObject({ vue: 'apercu', sensDouble: 'cote' });
   });
 });
 

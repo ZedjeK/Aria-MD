@@ -39,8 +39,9 @@
 Tu écris ton Markdown d'un côté, tu vois le rendu de l'autre, et le plan de ton document reste à un clic. Pas de compte,
 pas de cloud, aucune télémétrie : tes fichiers ne quittent pas ton PC.
 
-- **Code, aperçu ou les deux** : côte à côte quand la fenêtre est large, l'un sous l'autre sinon. L'aperçu suit ta
-  frappe et défile avec le code.
+- **Code, aperçu ou les deux** : côte à côte quand la fenêtre est large, l'un sous l'autre sinon, et un bouton change
+  le sens quand tu préfères l'autre. L'aperçu suit ta frappe et défile avec le code. La dernière vue choisie et le
+  sens choisi sont retrouvés au lancement.
 - **L'aperçu sur un autre écran** : « Détacher l'aperçu » le met dans sa propre fenêtre, qui suit ta frappe, l'onglet
   affiché, le défilement et le Plan. Elle retrouve sa place la fois suivante.
 - **La mise en forme d'un clic ou au clavier** : titres, gras, italique, barré, surligné, listes, tâches, citation,
