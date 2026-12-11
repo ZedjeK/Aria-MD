@@ -5,6 +5,8 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 0.3.2 - 2026-12-11
+
 ### Modifié
 
 - Socle des applis Aria 2.9.0 : les chemins longs passent à la ligne dans le Journal et les Paramètres, les pastilles
