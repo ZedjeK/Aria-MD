@@ -4,6 +4,15 @@
 // `appli.affichage` de reglages.json.
 
 import { LARGEUR_PLAN_MAX, LARGEUR_PLAN_MIN } from './largeurPlan';
+import { sensGarde, type SensDouble } from './sensDouble';
+
+/** Les trois vues du texte. */
+export type NomVue = 'code' | 'apercu' | 'double';
+
+/** La vue gardée dans les réglages : `null` pour tout ce qui n'est pas l'une des trois. */
+export function vueGardee(valeur: unknown): NomVue | null {
+  return valeur === 'code' || valeur === 'apercu' || valeur === 'double' ? valeur : null;
+}
 
 /** Ce qui s'écrit dans les réglages. */
 export interface ChoixAffichage {
@@ -11,6 +20,10 @@ export interface ChoixAffichage {
   raccourcis: boolean;
   /** La largeur du Plan réglée à la main, en pixels ; null tant qu'elle garde sa largeur d'origine. */
   largeurPlan: number | null;
+  /** La vue dans laquelle s'ouvre un onglet : la dernière choisie. */
+  vue: NomVue;
+  /** Le sens de la vue Double choisi avec le bouton ; null tant que le sens suit la largeur de la fenêtre. */
+  sensDouble: SensDouble | null;
 }
 
 export class Affichage {
@@ -20,6 +33,10 @@ export class Affichage {
   raccourcis = $state(true);
   /** La largeur du Plan réglée à la main, en pixels ; null : sa largeur d'origine, qui suit celle de la fenêtre. */
   largeurPlan = $state<number | null>(null);
+  /** La vue d'un onglet qui s'ouvre : la dernière que l'utilisateur a choisie (chaque onglet garde ensuite la sienne). */
+  vue = $state<NomVue>('double');
+  /** Le sens de la vue Double ; null : il suit la largeur de la zone. */
+  sensDouble = $state<SensDouble | null>(null);
 
   basculerPlan(): void {
     this.plan = !this.plan;
@@ -31,7 +48,13 @@ export class Affichage {
 
   /** Ce qu'il faut garder dans les réglages. */
   instantane(): ChoixAffichage {
-    return { plan: this.plan, raccourcis: this.raccourcis, largeurPlan: this.largeurPlan };
+    return {
+      plan: this.plan,
+      raccourcis: this.raccourcis,
+      largeurPlan: this.largeurPlan,
+      vue: this.vue,
+      sensDouble: this.sensDouble,
+    };
   }
 
   /** Règle la largeur du Plan ; null lui rend sa largeur d'origine. */
@@ -52,5 +75,7 @@ export class Affichage {
     if (typeof raccourcis === 'boolean') this.raccourcis = raccourcis;
     const largeur = 'largeurPlan' in garde ? garde.largeurPlan : undefined;
     if (typeof largeur === 'number' && Number.isFinite(largeur)) this.fixerLargeurPlan(largeur);
+    this.vue = vueGardee('vue' in garde ? garde.vue : undefined) ?? this.vue;
+    this.sensDouble = sensGarde('sensDouble' in garde ? garde.sensDouble : undefined);
   }
 }

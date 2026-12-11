@@ -33,11 +33,12 @@
     type Action,
     type Edition,
   } from '../lib/formatage';
-  import type { Affichage } from '../lib/affichage.svelte.js';
+  import { vueGardee, type Affichage } from '../lib/affichage.svelte.js';
   import type { ApercuDetache } from '../lib/apercuDetache.svelte.js';
   import { LARGEUR_PLAN_MAX, LARGEUR_PLAN_MIN, borner, largeurDepuisPointeur } from '../lib/largeurPlan';
   import { analyser } from '../lib/markdown';
   import { extraireTitres, ligneDuCurseur, titreCourant, type Titre } from '../lib/plan';
+  import { sensMontre, sensOppose } from '../lib/sensDouble';
   import {
     decouper,
     editionRemplacer,
@@ -172,10 +173,24 @@
     }
   }
 
-  /** Choisir « Aperçu » ou « Double » rattache l'aperçu : il revient dans la fenêtre. */
+  /**
+   * Choisir « Aperçu » ou « Double » rattache l'aperçu : il revient dans la fenêtre. Le choix est aussi gardé : un onglet
+   * neuf, et l'appli au prochain lancement, s'ouvrent dans cette vue.
+   */
   function choisirVue(choisie: string) {
     vue = choisie;
     if (apercu.ouvert && choisie !== 'code') void apercu.rattacher();
+    const gardee = vueGardee(choisie);
+    if (gardee !== null && gardee !== affichage.vue) {
+      affichage.vue = gardee;
+      garderAffichage();
+    }
+  }
+
+  /** Le bouton du sens : la vue Double passe de côte à côte à l'un sous l'autre, ou l'inverse ; le choix est gardé. */
+  function changerSens() {
+    affichage.sensDouble = sensOppose(sensVu);
+    garderAffichage();
   }
 
   const vues = [
@@ -194,6 +209,10 @@
   let vue = $state('double');
   /** La vue à l'écran : le seul code tant que l'aperçu est détaché ; `vue` reste celle de l'onglet, pour son retour. */
   const vueMontree = $derived(apercu.ouvert ? 'code' : vue);
+  /** La largeur de la zone des vues : sans choix de l'utilisateur, elle décide du sens de la vue Double. */
+  let largeurVues = $state(0);
+  /** Le sens de la vue Double à l'écran : côte à côte ou l'un sous l'autre. */
+  const sensVu = $derived(sensMontre(affichage.sensDouble, largeurVues));
   /** Le plan garde sa recherche, ses replis et ses numéros quand on le masque. */
   let recherchePlan = $state('');
   let repliesPlan = $state<ReadonlySet<string>>(new Set());
@@ -564,6 +583,11 @@
         <div class="entete-vues" bind:offsetHeight={hauteurEntete}>
           <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
           <div class="gestes-entete">
+            {#if vueMontree === 'double'}
+              <Bouton genre="discret" petit onclick={changerSens}>
+                {sensVu === 'cote' ? "L'un sous l'autre" : 'Côte à côte'}
+              </Bouton>
+            {/if}
             <Bouton genre="discret" petit onclick={() => void (apercu.ouvert ? apercu.rattacher() : apercu.detacher())}>
               {apercu.ouvert ? "Rattacher l'aperçu" : "Détacher l'aperçu"}
             </Bouton>
@@ -591,8 +615,8 @@
           </div>
         {/if}
 
-        <div class="cadre-vues">
-          <div class="vues" data-vue={vueMontree}>
+        <div class="cadre-vues" bind:clientWidth={largeurVues}>
+          <div class="vues" data-vue={vueMontree} data-sens={sensVu}>
             <div class="cadre-code" class:cache={vueMontree === 'apercu'} style:--degagement={`${degagement}px`}>
               {#if surligne}
                 <div class="reflet code" aria-hidden="true" bind:this={reflet} style:--barre={`${barreDeDefilement}px`}>{#each segments as segment, i (i)}{#if segment.index === -1}{segment.texte}{:else}<mark class:courante={segment.index === resultatCourant}>{segment.texte}</mark>{/if}{/each}</div>
@@ -836,7 +860,10 @@
     container-type: size;
   }
 
-  /* Une vue seule remplit la place ; en vue Double, le code et l'aperçu sont l'un sous l'autre, ou côte à côte si la zone est large. */
+  /*
+    Une vue seule remplit la place ; en vue Double, le code et l'aperçu sont l'un sous l'autre (data-sens="dessous") ou
+    côte à côte (data-sens="cote"). La page choisit le sens : celui du bouton, sinon celui que la largeur de la zone permet.
+  */
   .vues {
     display: grid;
     flex: 1;
@@ -846,15 +873,13 @@
     min-height: 0;
   }
 
-  .vues[data-vue='double'] {
+  .vues[data-vue='double'][data-sens='dessous'] {
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
-  @container (min-width: 900px) {
-    .vues[data-vue='double'] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: minmax(0, 1fr);
-    }
+  .vues[data-vue='double'][data-sens='cote'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .cache {
