@@ -5,6 +5,10 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Corrigé
+
+- Rouvrir un panneau près du bord de l’écran ne fait plus dépasser la fenêtre de quelques pixels.
+
 ## 0.3.1 - 2026-12-10
 
 ### Corrigé
