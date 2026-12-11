@@ -14,9 +14,9 @@ const COMMANDES_APPLI: &[&str] = &[
     "enregistrer_brouillon",
     "lire_brouillons",
     "effacer_brouillon",
-    "lire_recents",
+    "lire_fichiers_recents",
     "ouvrir_recent",
-    "vider_recents",
+    "vider_fichiers_recents",
     "ouvrir_dossier",
     "lister_dossier",
     "ouvrir_dans_dossier",
@@ -46,6 +46,19 @@ fn main() {
     if commandes.is_empty() {
         // Un script de build signale son échec en s'arrêtant : cargo affiche le message.
         panic!("le socle (aria-coeur) n'a pas publié ses commandes");
+    }
+    // Un nom déjà pris par le socle masquerait la commande de l'appli sans rien dire à la compilation : l'interface
+    // recevrait la réponse du socle.
+    let pris: Vec<&str> = COMMANDES_APPLI
+        .iter()
+        .copied()
+        .filter(|c| commandes.contains(c))
+        .collect();
+    if !pris.is_empty() {
+        panic!(
+            "commandes de l'appli au nom déjà pris par le socle, à renommer : {}",
+            pris.join(", ")
+        );
     }
     commandes.extend_from_slice(COMMANDES_APPLI);
     let commandes = tauri_build::AppManifest::new().commands(commandes.leak());

@@ -79,14 +79,14 @@ export interface RecentAffiche {
 }
 
 /** Les derniers fichiers ouverts ou enregistrés, du plus récent au plus ancien. */
-export const lireRecents = (): Promise<RecentAffiche[]> => invoke<RecentAffiche[]>('lire_recents');
+export const lireRecents = (): Promise<RecentAffiche[]> => invoke<RecentAffiche[]>('lire_fichiers_recents');
 
 /** Rouvre dans l'onglet `id` un fichier de la liste des récents ; un fichier qui n'existe plus en est retiré. */
 export const ouvrirRecent = (id: number, chemin: string): Promise<DocumentOuvert> =>
   invoke<DocumentOuvert>('ouvrir_recent', { id, chemin });
 
 /** Vide la liste des récents ; les fichiers eux-mêmes ne sont pas touchés. */
-export const viderRecents = (): Promise<void> => invoke<void>('vider_recents');
+export const viderRecents = (): Promise<void> => invoke<void>('vider_fichiers_recents');
 
 /** Ce qu'est un élément d'un dossier : un sous-dossier qui se déplie, ou un document Markdown qui s'ouvre. */
 export type GenreEntree = 'dossier' | 'fichier';

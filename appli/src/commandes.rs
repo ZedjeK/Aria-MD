@@ -482,7 +482,7 @@ pub fn fermer_dossier(courant: State<'_, Courant>) {
 
 /// Les fichiers récents, du plus récent au plus ancien.
 #[tauri::command]
-pub async fn lire_recents(etat: State<'_, Etat>) -> Result<Vec<RecentAffiche>, String> {
+pub async fn lire_fichiers_recents(etat: State<'_, Etat>) -> Result<Vec<RecentAffiche>, String> {
     let dossier = etat.dossier.clone();
     let liste = tauri::async_runtime::spawn_blocking(move || {
         recents::lire(&dossier, recents::FICHIERS).map_err(|e| e.to_string())
@@ -550,7 +550,7 @@ pub async fn ouvrir_recent(
 
 /// Vide la liste des récents. Les fichiers ne sont pas touchés.
 #[tauri::command]
-pub async fn vider_recents(etat: State<'_, Etat>) -> Result<(), String> {
+pub async fn vider_fichiers_recents(etat: State<'_, Etat>) -> Result<(), String> {
     let dossier = etat.dossier.clone();
     tauri::async_runtime::spawn_blocking(move || {
         recents::vider(&dossier, recents::FICHIERS).map_err(|e| e.to_string())

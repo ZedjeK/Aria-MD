@@ -558,7 +558,8 @@
       bind:this={espace}
       style:--largeur-plan={affichage.largeurPlan === null ? undefined : `${affichage.largeurPlan}px`}
     >
-      <Panneau {titre} accentue>
+      <!-- L'onglet dit déjà le nom du document : le titre n'est lu que par les lecteurs d'écran. -->
+      <Panneau {titre} accentue titreCache>
         <div class="corps">
         <div class="entete-vues" bind:offsetHeight={hauteurEntete}>
           <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
@@ -681,15 +682,6 @@
 </div>
 
 <style>
-  /*
-    La page est déclarée pleine au socle (toute la largeur). Ici on resserre ses marges, pour cette page seule (elle se
-    reconnaît à .editeur) : la hauteur va au texte.
-  */
-  :global(main .page:has(> .editeur)) {
-    gap: 8px;
-    padding: 4px 16px 8px;
-  }
-
   .hors-ecran {
     position: absolute;
     width: 1px;
@@ -791,17 +783,6 @@
 
   .plan :global(.panneau > .dedans) {
     min-height: 0;
-  }
-
-  /* L'onglet dit déjà le nom du document : le titre du panneau ne reste que pour les lecteurs d'écran. */
-  .espace > :global(.panneau > .dedans > h3) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* Sa hauteur ne compte pas dans celle de la page : un long plan défile dans son panneau. */
