@@ -16,7 +16,7 @@ tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
 # Le socle partagé des applis Aria (décision 0007), épinglé par le tag de sa version ; « Monter le socle » le suit.
-aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.8.0", features = ["fenetre", "fichiers"] }
+aria-coeur = { git = "https://github.com/ZedjeK/Aria-Modele", tag = "v2.9.0", features = ["fenetre", "fichiers"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tauri = { version = "2.12.7", features = ["tray-icon"] }
