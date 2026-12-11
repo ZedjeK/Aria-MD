@@ -213,6 +213,10 @@
   let largeurVues = $state(0);
   /** Le sens de la vue Double à l'écran : côte à côte ou l'un sous l'autre. */
   const sensVu = $derived(sensMontre(affichage.sensDouble, largeurVues));
+  /** Ce que fait le bouton du sens, dit comme une action : c'est son nom pour les lecteurs d'écran et son infobulle. */
+  const libelleSens = $derived(
+    sensVu === 'cote' ? "Mettre le code et l'aperçu l'un sous l'autre" : "Mettre le code et l'aperçu côte à côte",
+  );
   /** Le plan garde sa recherche, ses replis et ses numéros quand on le masque. */
   let recherchePlan = $state('');
   let repliesPlan = $state<ReadonlySet<string>>(new Set());
@@ -581,13 +585,24 @@
       <Panneau {titre} accentue titreCache>
         <div class="corps">
         <div class="entete-vues" bind:offsetHeight={hauteurEntete}>
-          <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
-          <div class="gestes-entete">
+          <div class="vues-et-sens">
+            <SousOnglets onglets={vues} bind:actif={() => vueMontree, choisirVue} />
             {#if vueMontree === 'double'}
-              <Bouton genre="discret" petit onclick={changerSens}>
-                {sensVu === 'cote' ? "L'un sous l'autre" : 'Côte à côte'}
-              </Bouton>
+              <!-- Discret, collé à l'onglet « Double » : l'icône montre la disposition que le clic donne. -->
+              <button type="button" class="sens" aria-label={libelleSens} title={libelleSens} onclick={changerSens}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  {#if sensVu === 'cote'}
+                    <rect x="2" y="2" width="12" height="5" />
+                    <rect x="2" y="9" width="12" height="5" />
+                  {:else}
+                    <rect x="2" y="2" width="5" height="12" />
+                    <rect x="9" y="2" width="5" height="12" />
+                  {/if}
+                </svg>
+              </button>
             {/if}
+          </div>
+          <div class="gestes-entete">
             <Bouton genre="discret" petit onclick={() => void (apercu.ouvert ? apercu.rattacher() : apercu.detacher())}>
               {apercu.ouvert ? "Rattacher l'aperçu" : "Détacher l'aperçu"}
             </Bouton>
@@ -841,6 +856,44 @@
     right: 0;
     z-index: 5;
     width: min(470px, 100%);
+  }
+
+  /* Les onglets de vue et, collé à « Double », le petit bouton du sens. Il ne passe pas à la ligne sans eux. */
+  .vues-et-sens {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .sens {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    padding: 0;
+    border: 1px solid var(--ligne);
+    background: transparent;
+    color: var(--texte-2);
+    cursor: pointer;
+  }
+
+  .sens svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+  }
+
+  .sens:hover {
+    border-color: var(--bleu);
+    color: var(--texte);
+  }
+
+  .sens:focus-visible {
+    outline: none;
+    border-color: var(--ambre);
+    color: var(--ambre);
   }
 
   .gestes-entete {
