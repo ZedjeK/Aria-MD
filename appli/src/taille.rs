@@ -4,7 +4,7 @@
 //!
 //! Les tailles sont en pixels logiques, relevées sur l'exe avec un document ouvert en vue Double.
 
-use tauri::{LogicalSize, PhysicalPosition, WebviewWindow};
+use tauri::{LogicalSize, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 /// Barre d'outils affichée : elle commande à elle seule la taille. Replier le Plan ne la rend pas plus exigeante.
 const AVEC_OUTILS: (f64, f64) = (1100.0, 750.0);
@@ -28,6 +28,15 @@ fn borner((largeur, hauteur): (f64, f64), (libre_l, libre_h): (f64, f64)) -> (f6
     (largeur.min(libre_l), hauteur.min(libre_h))
 }
 
+/// La bordure invisible que Windows ajoute autour de ce que la fenêtre montre, en largeur puis en hauteur : elle compte
+/// dans la place prise à l'écran.
+fn bordure(dehors: PhysicalSize<u32>, dedans: PhysicalSize<u32>) -> PhysicalSize<u32> {
+    PhysicalSize::new(
+        dehors.width.saturating_sub(dedans.width),
+        dehors.height.saturating_sub(dedans.height),
+    )
+}
+
 /// Le début d'un côté de la fenêtre, ramené pour qu'elle tienne entre `debut` et `fin` ; trop grande, elle part du
 /// début.
 fn ramener(position: f64, longueur: f64, debut: f64, fin: f64) -> f64 {
@@ -47,15 +56,26 @@ pub fn regler_taille_minimale(fenetre: WebviewWindow, plan: bool, outils: bool) 
 fn regler(fenetre: &WebviewWindow, plan: bool, outils: bool) -> tauri::Result<()> {
     let echelle = fenetre.scale_factor()?;
     let zone = fenetre.current_monitor()?.map(|ecran| *ecran.work_area());
+    // Agrandie ou réduite dans la barre des tâches : sa taille n'est pas à toucher, et sa bordure ne dit rien.
+    let figee = fenetre.is_maximized()? || fenetre.is_minimized()?;
+    // Relevée avant d'agrandir : la nouvelle taille ne se relit pas tout de suite.
+    let cadre = if figee {
+        PhysicalSize::new(0, 0)
+    } else {
+        bordure(fenetre.outer_size()?, fenetre.inner_size()?)
+    };
     let mut voulu = minimum(plan, outils);
     if let Some(zone) = zone {
-        let libre = zone.size.to_logical::<f64>(echelle);
+        let libre = PhysicalSize::new(
+            zone.size.width.saturating_sub(cadre.width),
+            zone.size.height.saturating_sub(cadre.height),
+        )
+        .to_logical::<f64>(echelle);
         voulu = borner(voulu, (libre.width, libre.height));
     }
     fenetre.set_min_size(Some(LogicalSize::new(voulu.0, voulu.1)))?;
 
-    // Agrandie ou réduite dans la barre des tâches : sa taille n'est pas à toucher.
-    if fenetre.is_maximized()? || fenetre.is_minimized()? {
+    if figee {
         return Ok(());
     }
     let taille = fenetre.inner_size()?.to_logical::<f64>(echelle);
@@ -72,13 +92,13 @@ fn regler(fenetre: &WebviewWindow, plan: bool, outils: bool) -> tauri::Result<()
         let dehors = nouvelle.to_physical::<f64>(echelle);
         let x = ramener(
             f64::from(position.x),
-            dehors.width,
+            dehors.width + f64::from(cadre.width),
             f64::from(zone.position.x),
             f64::from(zone.position.x) + f64::from(zone.size.width),
         );
         let y = ramener(
             f64::from(position.y),
-            dehors.height,
+            dehors.height + f64::from(cadre.height),
             f64::from(zone.position.y),
             f64::from(zone.position.y) + f64::from(zone.size.height),
         );
@@ -113,6 +133,15 @@ mod tests {
     fn la_taille_minimale_ne_depasse_pas_l_ecran() {
         assert_eq!(borner((1100.0, 750.0), (1280.0, 672.0)), (1100.0, 672.0));
         assert_eq!(borner((800.0, 560.0), (1920.0, 1032.0)), (800.0, 560.0));
+    }
+
+    #[test]
+    fn la_bordure_invisible_compte_dans_ce_qui_depasse() {
+        // Relevé à 125 % sur un écran de 3440 de large : 1375 montrés, 1393 pris à l'écran.
+        let cadre = bordure(PhysicalSize::new(1143, 760), PhysicalSize::new(1125, 750));
+        assert_eq!(cadre, PhysicalSize::new(18, 10));
+        let pris = 1375.0 + f64::from(cadre.width);
+        assert_eq!(ramener(2315.0, pris, 0.0, 3440.0), 3440.0 - pris);
     }
 
     #[test]
