@@ -13,6 +13,7 @@ sont dans `docs/releases/`.
 ### Modifié
 
 - La barre d’outils est plus fine et mieux rangée : une seule rangée de petits boutons plats, par groupes séparés d’un trait (titres, mise en forme, listes, blocs, insertions), avec des dessins pour les listes, les blocs et les insertions. La liste des langages se pose juste après le bloc de code. Le nom de chaque bouton et son raccourci restent dans l’infobulle ; dans une fenêtre étroite, les groupes passent à la ligne.
+- Le README dit que WebView2, le moteur d’affichage de l’appli, peut ouvrir ses propres connexions vers des serveurs de Microsoft, et pourquoi l’appli n’a pas de correcteur orthographique.
 
 ## 0.3.2 - 2026-12-11
 

@@ -177,7 +177,8 @@ Elle attend que tu aies enregistré tes modifications.
 - **Droits** : l'appli se lance sans droits administrateur.
 - **Connexions sortantes** : `api.github.com` pour chercher une mise à jour (si la case est cochée), puis `github.com`
   et son serveur de fichiers pour la télécharger, sur ton clic. Rien d'autre : l'aperçu ne charge ni image ni adresse
-  d'un document, et n'affiche pas de HTML.
+  d'un document, et n'affiche pas de HTML. Le moteur d'affichage (WebView2) a ses propres échanges avec Microsoft :
+  voir « Limites à connaître ».
 - **Fichiers** : l'appli ne lit et n'écrit que les fichiers que tu désignes (fenêtre, dépôt, Explorateur).
 
 Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
@@ -198,6 +199,11 @@ Pour signaler une faille : voir [SECURITY.md](SECURITY.md).
   éléments au plus par dossier, et aucun dossier ne se rouvre seul au lancement : il se choisit dans le sélecteur.
 - La coloration d'un bloc sans langage est une supposition, marquée « détecté » ; un code dans une phrase n'est presque
   jamais coloré.
+- L'appli s'affiche avec WebView2, un navigateur de Microsoft : il peut ouvrir ses propres connexions vers des serveurs
+  de Microsoft, en dehors du code de l'appli, qui ne les décide pas. Des essais ont montré des connexions HTTPS vers des
+  adresses Microsoft (selon les cas, à la prise de focus de la fenêtre), dont le contenu n'a pas pu être lu. Rien ne
+  montre que le texte de tes documents en fait partie, mais l'appli ne peut pas le garantir. C'est aussi pourquoi elle
+  n'a pas de correcteur orthographique : celui de WebView2 a coïncidé avec une de ces connexions.
 - Mises à jour : l'empreinte SHA-256 vérifie que le téléchargement est intact, pas d'où il vient. La provenance repose
   sur le compte GitHub de l'auteur, sur les releases immuables et sur l'attestation jointe à chaque zip
   (`gh attestation verify`).
