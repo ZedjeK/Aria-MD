@@ -9,7 +9,7 @@ use tauri::{LogicalSize, PhysicalPosition, PhysicalSize, WebviewWindow};
 /// Barre d'outils affichée : elle commande à elle seule la taille. Replier le Plan ne la rend pas plus exigeante.
 const AVEC_OUTILS: (f64, f64) = (1100.0, 750.0);
 /// Barre d'outils repliée, Plan affiché.
-const PLAN_SEUL: (f64, f64) = (900.0, 620.0);
+const PLAN_SEUL: (f64, f64) = (900.0, 630.0);
 /// Les deux repliés. Pas plus bas : c'est la plus petite fenêtre du contrat, où le Journal et les Paramètres tiennent
 /// encore ; l'éditeur, lui, tiendrait plus petit.
 const TOUT_REPLIE: (f64, f64) = (900.0, 600.0);
@@ -115,7 +115,7 @@ mod tests {
     fn chaque_etat_a_sa_taille() {
         assert_eq!(minimum(true, true), (1100.0, 750.0));
         assert_eq!(minimum(false, true), (1100.0, 750.0));
-        assert_eq!(minimum(true, false), (900.0, 620.0));
+        assert_eq!(minimum(true, false), (900.0, 630.0));
         assert_eq!(minimum(false, false), (900.0, 600.0));
     }
 

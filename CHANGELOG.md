@@ -5,6 +5,12 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+### Modifié
+
+- Socle des applis Aria 2.8.0 : les chemins longs passent à la ligne dans le Journal et les Paramètres, les pastilles
+  de la barre du haut se resserrent dans une petite fenêtre, et un message reste en vue quand la page défile.
+- La plus petite fenêtre avec le Plan seul passe à 900 × 630, le nouveau socle ayant des marges un peu plus larges.
+
 ### Corrigé
 
 - Rouvrir un panneau près du bord de l’écran ne fait plus dépasser la fenêtre de quelques pixels.

@@ -49,7 +49,7 @@
   /** Ce qui attend la décision de l'utilisateur sur des modifications non enregistrées : fermer un onglet, ou la fenêtre. */
   type Suite = { genre: 'onglet'; id: number } | { genre: 'fermer' };
 
-  const familles: Famille[] = [{ titre: 'Travail', pages: [{ id: 'editeur', titre: 'Éditeur', pleine: true }] }];
+  const familles: Famille[] = [{ titre: 'Travail', pages: [{ id: 'editeur', titre: 'Éditeur', pleine: true, serree: true }] }];
 
   let suite = $state<Suite | null>(null);
   /** À la fermeture de la fenêtre : les onglets dont l'utilisateur a choisi de perdre les modifications. */
