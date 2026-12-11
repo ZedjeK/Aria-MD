@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { raccourciVersAction, type Action } from './formatage';
 import { nomDuLangage } from './langages';
-import { GROUPES, LANGAGES_DE_BLOC, infobulle } from './outils';
+import { ACTIONS_AVEC_ICONE, GROUPES, LANGAGES_DE_BLOC, infobulle } from './outils';
 
 const TOUTES_LES_ACTIONS: Action[] = [
   'titre0',
@@ -76,7 +76,32 @@ describe('barre d’outils', () => {
   });
 
   it('écrivent l’infobulle avec le raccourci quand il y en a un', () => {
-    expect(infobulle({ action: 'gras', libelle: 'Gras', description: 'Gras', raccourci: 'Ctrl+B' })).toBe('Gras (Ctrl+B)');
-    expect(infobulle({ action: 'image', libelle: 'Image', description: 'Image', raccourci: '' })).toBe('Image');
+    expect(infobulle({ action: 'gras', libelle: 'Gras', symbole: 'G', description: 'Gras', raccourci: 'Ctrl+B' })).toBe(
+      'Gras (Ctrl+B)',
+    );
+    expect(infobulle({ action: 'image', libelle: 'Image', symbole: '', description: 'Image', raccourci: '' })).toBe(
+      'Image',
+    );
+  });
+
+  it('se montrent chacun par un symbole écrit ou par un dessin, jamais les deux ni aucun', () => {
+    for (const outil of outils) {
+      const dessine = ACTIONS_AVEC_ICONE.has(outil.action);
+      expect(outil.symbole === '', outil.action).toBe(dessine);
+    }
+    // Aucun dessin ne reste sans outil.
+    for (const action of ACTIONS_AVEC_ICONE) {
+      expect(
+        outils.some((o) => o.action === action),
+        action,
+      ).toBe(true);
+    }
+  });
+
+  it('rangent les outils en groupes aux titres distincts, la liste des langages dans celui des blocs', () => {
+    const titres = GROUPES.map((g) => g.titre);
+    expect(new Set(titres).size).toBe(titres.length);
+    expect(GROUPES.filter((g) => g.avecLangages).map((g) => g.titre)).toEqual(['Blocs']);
+    expect(GROUPES.find((g) => g.titre === 'Blocs')?.outils.map((o) => o.action)).toContain('blocCode');
   });
 });

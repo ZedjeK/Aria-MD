@@ -1,6 +1,7 @@
 <!--
-  Un outil de la barre d'outils de l'éditeur : un petit bouton en biais qui applique une mise en forme. Il ne prend pas le
-  focus à la souris : la zone de texte garde sa sélection, et c'est sur elle que l'outil agit.
+  Un outil de la barre d'outils de l'éditeur : un petit bouton plat, en carré, qui applique une mise en forme. Rien ne
+  l'entoure tant qu'on ne le survole pas : la barre reste fine. Il ne prend pas le focus à la souris : la zone de texte
+  garde sa sélection, et c'est sur elle que l'outil agit.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -9,7 +10,7 @@
     /** L'infobulle et le nom du bouton pour les lecteurs d'écran : description et raccourci. */
     titre: string;
     onclick: () => void;
-    /** Le libellé montre la mise en forme que le bouton applique. */
+    /** Le symbole montre la mise en forme que le bouton applique. */
     apparence?: 'gras' | 'italique' | 'barre' | 'souligne' | 'surligne' | 'code' | undefined;
     /** Rien à mettre en forme (la zone de texte est cachée) : le bouton est grisé. */
     desactive?: boolean | undefined;
@@ -40,15 +41,16 @@
 
 <style>
   .outil {
-    --biais: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
-    min-width: 0;
-    height: 30px;
-    padding: 1px;
-    border: 0;
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--texte);
     cursor: pointer;
-    clip-path: var(--biais);
-    background: var(--cyan);
-    color: var(--cyan);
     font: 600 12px var(--police);
   }
 
@@ -56,21 +58,24 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 100%;
-    padding: 0 10px;
-    clip-path: var(--biais);
-    background: var(--panneau);
     white-space: nowrap;
   }
 
-  .outil:hover:not(:disabled) span,
-  .outil:focus-visible span {
-    background: color-mix(in srgb, var(--cyan) 14%, var(--panneau));
+  .outil:hover:not(:disabled) {
+    border-color: var(--bleu);
+    background: color-mix(in srgb, var(--cyan) 12%, transparent);
+    color: var(--cyan);
+  }
+
+  .outil:focus-visible {
+    outline: none;
+    border-color: var(--ambre);
+    color: var(--ambre);
   }
 
   .outil:disabled {
     cursor: default;
-    opacity: 0.45;
+    opacity: 0.4;
   }
 
   .outil .gras {
@@ -89,13 +94,16 @@
     text-decoration: underline;
   }
 
+  /* Le surlignage se voit sur « ab », comme dans le texte : un fond orange derrière la lettre. */
   .outil .surligne {
+    padding: 0 2px;
     background: var(--orange);
     color: var(--fond);
   }
 
   .outil .code {
     font-family: var(--police-code);
+    font-size: 11px;
     font-weight: 500;
   }
 </style>
