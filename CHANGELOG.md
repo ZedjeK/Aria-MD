@@ -5,6 +5,8 @@ sont dans `docs/releases/`.
 
 ## Non publié
 
+## 0.4.0 - 2026-12-12
+
 ### Ajouté
 
 - Un petit bouton, collé à l’onglet « Double », change le sens de cette vue : le code et l’aperçu côte à côte, ou l’un sous l’autre. Sans choix de ta part, le sens suit la largeur de la fenêtre comme avant.
